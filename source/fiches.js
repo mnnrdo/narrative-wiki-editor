@@ -97,7 +97,9 @@ const FICHES = [
     "nom": "Marée blanche",
     "cat": "notions",
     "statut": "decide",
-    "alias": [],
+    "alias": [
+      "marée blanche"
+    ],
     "resume": "Quand le sel remonte, les routes apparaissent sous les vagues.",
     "texte": "La marée blanche ne dure que sept minutes. Les Veilleurs la mesurent à la cloche.",
     "infos": {},
@@ -108,7 +110,9 @@ const FICHES = [
     "nom": "Sonder",
     "cat": "jeu",
     "statut": "decide",
-    "alias": [],
+    "alias": [
+      "sonder"
+    ],
     "resume": "Tracer un passage à la perche.",
     "texte": "Iris peut sonder les hauts-fonds en partant du Phare bas.",
     "infos": {},
@@ -119,7 +123,10 @@ const FICHES = [
     "nom": "Le troisième coup",
     "cat": "evenements",
     "statut": "decide",
-    "alias": [],
+    "alias": [
+      "le troisième coup",
+      "troisième coup"
+    ],
     "resume": "Le signal de départ des Veilleurs.",
     "texte": "Au troisième coup, la marée blanche découvre les marches du Phare bas.",
     "infos": {},

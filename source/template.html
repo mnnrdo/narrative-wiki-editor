@@ -22,6 +22,10 @@ header .logo small{display:block;font:12px var(--sans);color:var(--muted);font-w
 .sugg{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden;display:none}
 .sugg div{padding:8px 12px;cursor:pointer;font-size:15px}.sugg div small{color:var(--muted);margin-left:6px}.sugg div.on{background:var(--accent-soft)}
 .iconbtn{border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 10px;cursor:pointer}
+.lang-sw{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:2px;gap:2px;flex:none}
+.lang-sw button{border:0;background:transparent;color:var(--muted);font:600 12.5px/1.2 var(--sans);padding:5px 8px;border-radius:6px;cursor:pointer;letter-spacing:.04em;transition:background .12s,color .12s}
+.lang-sw button:hover{color:var(--ink)}
+.lang-sw button.on{background:var(--ink);color:var(--paper)}
 #menuBtn{display:inline-block}
 body.navhide nav{display:none}
 .wrap{display:flex;max-width:1340px;margin:0 auto}
@@ -299,7 +303,7 @@ a.chip:hover,button.chip:hover{border-color:var(--accent);color:var(--accent)}
  .adder{height:auto;text-align:center}.adder button{display:inline-block;position:static;transform:none;margin:2px auto;opacity:.7}
  header .logo small,.status{display:none}
 }
-@media (max-width:520px){.cols{grid-template-columns:1fr}.cm-hbtn .cm-lbl{display:none}}
+@media (max-width:520px){.cols{grid-template-columns:1fr}.cm-hbtn .cm-lbl{display:none}.lang-sw button{padding:4px 6px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -308,8 +312,12 @@ a.chip:hover,button.chip:hover{border-color:var(--accent);color:var(--accent)}
   <div class="logo" id="logo">Wiki de l'histoire<small>Les phares de sel · Démonstration</small></div>
   <div class="search"><input id="q" type="search" placeholder="Chercher un acte, un personnage, un lieu…" autocomplete="off"><div class="sugg" id="sugg"></div></div>
   <span class="status" id="status">Connexion…</span>
-  <button id="cmOpenBtn" class="cm-hbtn" type="button" title="Voir tous tes commentaires sur la Version Premium">💬 <span class="cm-lbl">Commentaires</span> <span class="cm-cnt zero" id="cmTotalCnt">0</span></button>
-  <button id="theme" class="iconbtn" aria-label="Thème clair ou sombre">◐</button>
+  <button id="cmOpenBtn" class="cm-hbtn" type="button" title="Voir tous tes commentaires sur la Version Premium">💬 <span class="cm-lbl" id="cmLbl">Commentaires</span> <span class="cm-cnt zero" id="cmTotalCnt">0</span></button>
+  <div class="lang-sw" id="langSw" role="group" aria-label="Changer de langue">
+    <button type="button" data-lang="fr" title="Français">FR</button>
+    <button type="button" data-lang="en" title="English">EN</button>
+  </div>
+  <button id="theme" class="iconbtn" aria-label="Thème clair ou sombre" title="Thème clair ou sombre">◐</button>
 </header>
 <div class="wrap">
   <nav id="nav"></nav>
@@ -329,54 +337,498 @@ a.chip:hover,button.chip:hover{border-color:var(--accent);color:var(--accent)}
   </div>
   <textarea id="cmText" placeholder="Ton commentaire ou ce que tu veux adapter (Ctrl+Entrée pour enregistrer)…"></textarea>
   <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap">
-    <span class="hint">Ctrl+Entrée pour enregistrer</span>
+    <span class="hint" id="cmHint">Ctrl+Entrée pour enregistrer</span>
     <div style="display:flex;gap:8px"><button type="button" class="sbtn" id="cmCancel">Annuler</button><button type="button" class="sbtn primary" id="cmSave">Enregistrer</button></div>
   </div>
 </div></div>
 <div id="cmDrawerWrap"><aside id="cmDrawer" aria-label="Liste des commentaires">
-  <div class="cmd-head"><h2>💬 Tes commentaires</h2><button type="button" class="iconbtn" id="cmDrawerClose" aria-label="Fermer">✕</button></div>
+  <div class="cmd-head"><h2 id="cmDrawerTitle">💬 Tes commentaires</h2><button type="button" class="iconbtn" id="cmDrawerClose" aria-label="Fermer">✕</button></div>
   <div class="cmd-bar" id="cmDrawerBar"></div>
   <div class="cmd-info" id="cmDrawerInfo"></div>
   <div class="cmd-body" id="cmDrawerBody"></div>
 </aside></div>
 <div id="modal"><form id="ficheForm">
-  <h2 style="margin:0 0 6px;font:600 28px var(--serif)">Nouvelle fiche</h2>
-  <div style="color:var(--muted)">Son nom et ses autres noms deviendront des mots-clés partout dans le wiki.</div>
-  <label for="fNom">Nom</label><input id="fNom" required maxlength="80">
-  <label for="fCat">Catégorie</label><select id="fCat"></select>
-  <label for="fAlias">Autres noms (séparés par des virgules)</label><input id="fAlias" maxlength="300" placeholder="ex. la vieille louve, louve">
-  <label for="fRes">Résumé (une phrase)</label><input id="fRes" maxlength="300">
-  <label for="fTxt">Texte</label><textarea id="fTxt" placeholder="### Intertitre&#10;Un paragraphe…&#10;- une liste"></textarea>
+  <h2 id="fModalTitle" style="margin:0 0 6px;font:600 28px var(--serif)">Nouvelle fiche</h2>
+  <div id="fModalSub" style="color:var(--muted)">Son nom et ses autres noms deviendront des mots-clés partout dans le wiki.</div>
+  <label for="fNom" id="fNomLbl">Nom</label><input id="fNom" required maxlength="80">
+  <label for="fCat" id="fCatLbl">Catégorie</label><select id="fCat"></select>
+  <label for="fAlias" id="fAliasLbl">Autres noms (séparés par des virgules)</label><input id="fAlias" maxlength="300" placeholder="ex. la cartographe, gardienne">
+  <label for="fRes" id="fResLbl">Résumé (une phrase)</label><input id="fRes" maxlength="300">
+  <label for="fTxt" id="fTxtLbl">Texte</label><textarea id="fTxt" placeholder="### Intertitre&#10;Un paragraphe…&#10;- une liste"></textarea>
   <div class="err" id="fErr"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" class="sbtn" id="fCancel">Annuler</button><button class="sbtn primary" id="fOk">Créer la fiche</button></div>
 </form></div>
 <script>
 /*__FICHES__*/
+/*__FICHES_EN__*/
 /*__SCENARIO__*/
+/*__SCENARIO_EN__*/
 const PORTRAITS = /*__PORTRAITS__*/{};
 const HISTOIRE = /*__HISTOIRE__*/"";
+const HISTOIRE_EN = /*__HISTOIRE_EN__*/"";
 </script>
 <script>
 (function(){
 "use strict";
-const STATUTS={decide:"Décidé",piste:"Piste",proposition:"Proposition",perso:"Ajoutée"};
-const ETATS=[["idee","Idée"],["encours","En cours"],["relire","Écrit, à relire"],["valide","Validé"]];
-const drafts={};const dkey=k=>"revue-brouillon:"+k;
-function setDraft(k,v){drafts[k]=v;try{localStorage.setItem(dkey(k),v)}catch(e){}}
-function getDraft(k){if(k in drafts)return drafts[k];try{const v=localStorage.getItem(dkey(k));if(v!=null){drafts[k]=v;return v}}catch(e){}return null}
-function clearDraft(k){delete drafts[k];try{localStorage.removeItem(dkey(k))}catch(e){}}
-const ACT_ST=[["proposition","Proposition du Claude, à valider par la rédaction"],["piste","Piste, en cours d'écriture"],["decide","Validé par la rédaction"]];
-const TYPES=[["scene","Scène"],["choix","Choix du joueur"],["fin","Fin de l'acte"],["envers","◈ Envers du vitrail"]];
-const isSide=n=>!!(n&&n.depuis);const typeLabel=n=>n&&n.type==="envers"?"◈ Envers du vitrail (point de vue caché)":(isSide(n)?"Quête secondaire":(TYPES.find(t=>t[0]===n.type)||[0,""])[1]);const liveNs=(a,ns)=>{const x=actOf(a.id);return x&&Array.isArray(x.noeuds)?x.noeuds:ns};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const djb2=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return "h"+(h>>>0).toString(36)};
 const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"x";
 const clone=o=>JSON.parse(JSON.stringify(o));
 const now=()=>new Date().toISOString();
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* i18n */
+const LANG_KEY="wiki-lang";
+const I18N={
+  fr:{
+    appTitle:"Wiki de l'histoire",
+    logoSub:"Les phares de sel · Démonstration",
+    menuLabel:"Afficher ou replier le menu",
+    searchPh:"Chercher un acte, un personnage, un lieu…",
+    cmBtnTitle:"Voir tous tes commentaires sur la Version Premium",
+    cmBtnLbl:"Commentaires",
+    langGroup:"Changer de langue",
+    themeLabel:"Thème clair ou sombre",
+    selPop:"💬 Commenter ce passage",
+    cmPlaceholder:"Ton commentaire ou ce que tu veux adapter (Ctrl+Entrée pour enregistrer)…",
+    cmHint:"Ctrl+Entrée pour enregistrer",
+    cancel:"Annuler",
+    save:"Enregistrer",
+    close:"Fermer",
+    drawerAria:"Liste des commentaires",
+    drawerTitle:"💬 Tes commentaires",
+    newFicheTitle:"Nouvelle fiche",
+    newFicheSub:"Son nom et ses autres noms deviendront des mots-clés partout dans le wiki.",
+    fNom:"Nom",
+    fCat:"Catégorie",
+    fAlias:"Autres noms (séparés par des virgules)",
+    fAliasPh:"ex. la cartographe, gardienne",
+    fRes:"Résumé (une phrase)",
+    fTxt:"Texte",
+    fTxtPh:"### Intertitre\nUn paragraphe…\n- une liste",
+    fCreate:"Créer la fiche",
+    statuts:{decide:"Décidé",piste:"Piste",proposition:"Proposition",perso:"Ajoutée"},
+    etats:[["idee","Idée"],["encours","En cours"],["relire","Écrit, à relire"],["valide","Validé"]],
+    actSt:[["proposition","Proposition, à valider par la rédaction"],["piste","Piste, en cours d'écriture"],["decide","Validé par la rédaction"]],
+    types:[["scene","Scène"],["choix","Choix du joueur"],["fin","Fin de l'acte"],["envers","◈ Envers du vitrail"]],
+    enversFull:"◈ Envers du vitrail (point de vue caché)",
+    enversShort:"◈ Envers",
+    enversSub:" · point de vue caché",
+    sideQuest:"Quête secondaire",
+    cmTags:{change:"À changer",cut:"À couper",love:"J'adore",question:"Question"},
+    seeShort:"voir ↗",
+    toDecide:"⚖️ À trancher",
+    quote:(s)=>"« "+s+" »",
+    saveFail:"Échec de l'enregistrement : ",
+    addBlock:"+ Ajouter une case ici",
+    addFirstBlock:"+ Écrire la première case",
+    caseTags:{added:"Ajouté",modified:"Modifié",deleted:"Supprimé"},
+    restore:"Rétablir",
+    edit:"Modifier",
+    draftFoundEdit:"Brouillon non enregistré retrouvé : clique sur Modifier pour le reprendre.",
+    draftFound:"Brouillon non enregistré retrouvé.",
+    deleteBlock:"Supprimer la case",
+    revertOrig:"Revenir au texte d'origine",
+    fmtHint:"Mise en forme : ### intertitre, - liste, **gras**, *italique*, (proposition …) ou (décidé …) pour une pastille. Une ligne vide sépare deux cases.",
+    fmtHintStory:"Mise en forme : ### intertitre, - liste, **gras**, *italique*. Une ligne vide sépare deux cases.",
+    home:"Accueil",
+    scenarioSec:"Le scénario",
+    treeShort:"Arbre",
+    fullTree:"L'arbre complet",
+    fullKicker:"Tout le scénario",
+    annexes:"Annexes",
+    annex:"Annexe",
+    saveUnavail:"Enregistrement indisponible",
+    newFicheBtn:"+ Nouvelle fiche",
+    annexSub:"Les règles du monde, valables dans tout le scénario",
+    notFoundTitle:"Page introuvable",
+    notFoundBody:"Cette page n'existe pas (encore). ",
+    backHome:"Retour à l'accueil",
+    homeSub:"Le monde, le scénario et les personnages du jeu",
+    fichesSec:"Les fiches",
+    category:"Catégorie",
+    statusLbl:"Statut",
+    alsoKnown:"Aussi appelé",
+    inScenario:"Dans le scénario",
+    noStepsYet:"Aucune étape encore.",
+    mentionedIn:"Mentionné dans",
+    nowhereYet:"Nulle part encore.",
+    proposals:"Propositions",
+    draftV1:"Brouillon v1",
+    translation:"Traduction",
+    modifCount:(n)=>"✨ "+n+" modif"+(n>1?"s":""),
+    notesProposals:"Notes & propositions",
+    tabDraft:"1 · Brouillon v1",
+    tabPrem:"2 · ✦ Version Premium",
+    premProTitle:"✦ Version Premium (Pro)",
+    addGenCmTitle:"Ajouter un commentaire général sur cette étape",
+    adopt:"Adopter",
+    adoptTitle:"Remplacer mon histoire par cette version",
+    del:"Supprimer",
+    delConfirm:"🗑 Confirmer ?",
+    confirm:"Confirmer ?",
+    optionalFrom:(t)=>"Facultative · dès « "+t+" »",
+    retries:(t)=>"Retente : « "+t+" »",
+    fullLead:"Du prologue à l'épilogue, toutes les étapes du jeu à la suite, avec les choix du joueur et les deux fins.",
+    hideSums:"Masquer les résumés",
+    showSums:"Afficher les résumés",
+    legendScene:"Scène",
+    legendChoice:"Choix du joueur",
+    legendEnd:"Fin de l'acte",
+    legendSide:"Quête secondaire",
+    legendRetry:"Pointillé : le joueur recommence",
+    detail:"Détail",
+    fullDetailHint:"Clique une étape pour voir son résumé, le lieu et les personnages. Double-clique (ou clique une 2<sup>e</sup> fois) sur une bulle pour ouvrir directement son histoire.",
+    actDetailHint:"Clique une étape de l'arbre pour voir son résumé, le lieu, les personnages et ce qu'elle entraîne. Double-clique (ou clique une 2<sup>e</sup> fois) sur une bulle pour ouvrir directement son histoire.",
+    actDetailWriteTip:" Passe sur un trait pour insérer une étape (+).",
+    summary:"Résumé",
+    canStartFrom:"Peut commencer à partir de",
+    locAndChars:"Lieu et personnages",
+    leadsTo:"Mène à",
+    openInAct:"Ouvrir dans l'acte",
+    viewStory:"Voir l'histoire",
+    characters:"Personnages",
+    writtenBy:(w)=>"À écrire par "+w+".",
+    appearsIn:"Apparaît dans",
+    syncOk:"À jour dans les sources",
+    syncCopied:"Repris dans les sources",
+    syncTodo:"Modifié ici, pas encore synchronisé dans les sources",
+    actStatAria:"Statut de l'acte",
+    actCounts:(total,written)=>total+" étape"+(total>1?"s":"")+" · "+written+" récit"+(written>1?"s":"")+" écrit"+(written>1?"s":""),
+    tabTree:"Arbre",
+    tabStory:"Histoire",
+    seeFullTree:"Voir l'arbre complet",
+    addStep:"Ajouter une étape",
+    revertVersion:"Revenir à la version d'origine",
+    newStepTitle:"Nouvelle étape",
+    revertErr:(c)=>"Retour impossible ("+(c||"erreur")+").",
+    insertStepHere:"Insérer une étape ici",
+    addStepAfter:"Ajouter une étape après celle-ci",
+    prereqs:"Prérequis",
+    comesFrom:"Venu de",
+    retriesAt:"Le joueur recommence à",
+    editStep:"Modifier l'étape",
+    seeInStory:"Voir dans l'histoire",
+    writeStory:"Écrire l'histoire",
+    fieldTitle:"Titre",
+    fieldState:"État",
+    fieldType:"Sorte d'étape",
+    fieldLoc:"Lieu",
+    noneM:"Aucun",
+    noneF:"Aucune",
+    nowhere:"Nulle part",
+    sideQuestFrom:"Quête à part : peut commencer à partir de",
+    inMainFlow:"Non, elle est dans le fil de l'histoire",
+    prereqHint:"Prérequis (un par ligne)",
+    deleteStep:"Supprimer l'étape",
+    untitled:"Sans titre",
+    rightCol:"Colonne droite :",
+    allPrem:"2 · ✦ Tous sur Premium",
+    allDraft:"1 · Tous sur Brouillon v1",
+    recitTip:"💡 Sélectionne n'importe quel texte dans la <strong>✦ Version Premium</strong> (ou clique 💬 au bord d'un paragraphe) pour ajouter un commentaire.",
+    hideBeforeAfter:"Masquer Avant/Après",
+    showBeforeAfter:"Voir Avant / Après",
+    approveEdits:"✓ Valider modifs",
+    approveEditsTitle:"Valider toutes les modifications de cet acte et retirer le surlignage vert",
+    actCommentsBtn:(n)=>"💬 Commentaires de cet acte ("+n+")",
+    recitHint:"Chaque bloc est une étape dans l'ordre du récit : ta version actuelle à gauche, la ✦ Version Premium à droite (notes violettes masquées pour une lecture directe).",
+    fromPrefix:"Venu de : ",
+    optFromPrefix:"Facultative, peut commencer à partir de : ",
+    actStart:"Début de l'acte",
+    leadsToPrefix:" · Mène à : ",
+    seeInTree:"Voir dans l'arbre",
+    storyEmpty:"Histoire pas encore écrite.",
+    pvTouch:"Touche encore pour ouvrir la fiche",
+    pvClick:"Clique pour ouvrir la fiche",
+    noResults:"Aucun résultat",
+    clashErr:(c,n)=>"« "+c+" » désigne déjà la fiche "+n+".",
+    cmParaTitle:"Commenter ce paragraphe",
+    resolved:"✓ Traité",
+    jumpTextTitle:"Aller au passage dans le texte",
+    genCommentStep:"Commentaire général sur l'étape",
+    viewArrow:"Voir →",
+    reopen:"Rouvrir",
+    yourCommentsHead:(open,done)=>"💬 Tes commentaires ("+open+" ouvert"+(open>1?"s":"")+(done?" · "+done+" traité"+(done>1?"s":""):"")+")",
+    addGenCmBtn:"+ Commentaire général",
+    revApplied:"✨ Modification appliquée",
+    beforeLbl:"Avant :",
+    newPassage:"(nouveau passage ajouté)",
+    afterLbl:"Après :",
+    removedPassage:"(passage retiré)",
+    hideBefore:"Masquer Avant",
+    approveRev:"✓ Valider cette modif",
+    revHlTitle:"Modifié suite à ton commentaire — clique pour voir Avant / Après",
+    revBtnHide:"↺ Masquer Avant",
+    revBtnShow:"↺ Avant / Après",
+    revDelHide:"✂ Masquer le passage retiré",
+    revDelShow:"✂ Passage retiré (voir Avant)",
+    editCmTitle:"Modifier le commentaire",
+    cmPassageTitle:"Commenter ce passage",
+    cmGenScope:(t)=>"Porte sur l'ensemble de l'étape « "+t+" »",
+    mdExportTitle:"# Commentaires de la rédaction — Version Premium",
+    mdExportMeta:(dt,n)=>"*Exporté le "+dt+" · "+n+" commentaire"+(n>1?"s":"")+"*",
+    mdLocale:"fr-FR",
+    mdEmpty:"Aucun commentaire.",
+    mdGenQuote:"> *(Commentaire général sur l'étape)*",
+    mdResolved:"[Traité]",
+    mdContext:"Contexte",
+    filterOpen:(n)=>"Ouverts ("+n+")",
+    filterAll:(n)=>"Tous ("+n+")",
+    filterAct:(n)=>"Cet acte ("+n+")",
+    copyMd:"📋 Copier (.md)",
+    copied:"✓ Copié !",
+    dlMd:"⬇ Télécharger",
+    drawerLocalInfo:"✓ Enregistré automatiquement sur ton disque dans <code>source/commentaires_revue.md</code>.",
+    drawerBrowserInfo:"💾 Enregistré dans ce navigateur. Pour enregistrer sur disque, lance <code>python source/serve_wiki.py</code> ou clique sur <b>Copier (.md)</b>.",
+    drawerEmpty:"Aucun commentaire ici.<br><span class='hint'>Sélectionne n'importe quel passage dans la colonne ✦ Version Premium pour en ajouter un.</span>",
+    statusConnecting:"Connexion…",
+    statusLocal:"Enregistré automatiquement sur ton disque",
+    statusShared:"Modifications enregistrées pour tous",
+    statusReadOnly:"Lecture seule",
+    statusReadOnlyLocal:"Lecture seule (commentaires enregistrés dans ce navigateur)",
+    statusLoadLocal:"Chargement local…",
+    statusLoadRemote:"Chargement des modifications…",
+    statusTimeout:"Les modifications ne sont pas encore joignables",
+    statusUnavail:"Modifications indisponibles"
+  },
+  en:{
+    appTitle:"Story Wiki",
+    logoSub:"The Salt Lighthouses · Demo",
+    menuLabel:"Toggle sidebar menu",
+    searchPh:"Search an act, character, location…",
+    cmBtnTitle:"View all your comments on the Premium Version",
+    cmBtnLbl:"Comments",
+    langGroup:"Switch language",
+    themeLabel:"Toggle light or dark theme",
+    selPop:"💬 Comment on this passage",
+    cmPlaceholder:"Your comment or suggested change (Ctrl+Enter to save)…",
+    cmHint:"Ctrl+Enter to save",
+    cancel:"Cancel",
+    save:"Save",
+    close:"Close",
+    drawerAria:"Comments list",
+    drawerTitle:"💬 Your comments",
+    newFicheTitle:"New lore entry",
+    newFicheSub:"Its name and aliases will automatically become links across the entire wiki.",
+    fNom:"Name",
+    fCat:"Category",
+    fAlias:"Aliases (comma-separated)",
+    fAliasPh:"e.g. the cartographer, keeper",
+    fRes:"Summary (one sentence)",
+    fTxt:"Body",
+    fTxtPh:"### Subheading\nA paragraph…\n- a list",
+    fCreate:"Create entry",
+    statuts:{decide:"Decided",piste:"Draft",proposition:"Proposal",perso:"Added"},
+    etats:[["idee","Idea"],["encours","In progress"],["relire","Drafted, to review"],["valide","Approved"]],
+    actSt:[["proposition","Proposal, pending editorial review"],["piste","Draft, work in progress"],["decide","Approved by editorial"]],
+    types:[["scene","Scene"],["choix","Player choice"],["fin","Act ending"],["envers","◈ Hidden POV"]],
+    enversFull:"◈ Hidden POV (alternate perspective)",
+    enversShort:"◈ Hidden POV",
+    enversSub:" · alternate perspective",
+    sideQuest:"Side quest",
+    cmTags:{change:"To change",cut:"To cut",love:"Love it",question:"Question"},
+    seeShort:"view ↗",
+    toDecide:"⚖️ To decide",
+    quote:(s)=>"“"+s+"”",
+    saveFail:"Save failed: ",
+    addBlock:"+ Add a block here",
+    addFirstBlock:"+ Write the first block",
+    caseTags:{added:"Added",modified:"Modified",deleted:"Deleted"},
+    restore:"Restore",
+    edit:"Edit",
+    draftFoundEdit:"Unsaved draft found: click Edit to resume.",
+    draftFound:"Unsaved draft recovered.",
+    deleteBlock:"Delete block",
+    revertOrig:"Revert to original text",
+    fmtHint:"Formatting: ### subheading, - list, **bold**, *italic*, (proposal …) or (decided …) for a badge. A blank line separates blocks.",
+    fmtHintStory:"Formatting: ### subheading, - list, **bold**, *italic*. A blank line separates blocks.",
+    home:"Home",
+    scenarioSec:"Storyline",
+    treeShort:"Tree",
+    fullTree:"Full story tree",
+    fullKicker:"Full storyline",
+    annexes:"World Rules",
+    annex:"Appendix",
+    saveUnavail:"Saving unavailable",
+    newFicheBtn:"+ New entry",
+    annexSub:"World rules that apply across the entire story",
+    notFoundTitle:"Page not found",
+    notFoundBody:"This page doesn’t exist (yet). ",
+    backHome:"Back to home",
+    homeSub:"The world, storyline, and characters of the game",
+    fichesSec:"Lore Encyclopedia",
+    category:"Category",
+    statusLbl:"Status",
+    alsoKnown:"Also known as",
+    inScenario:"Appears in story",
+    noStepsYet:"No scenes yet.",
+    mentionedIn:"Mentioned in",
+    nowhereYet:"Nowhere yet.",
+    proposals:"Proposals",
+    draftV1:"Draft v1",
+    translation:"Translation",
+    modifCount:(n)=>"✨ "+n+" edit"+(n>1?"s":""),
+    notesProposals:"Notes & proposals",
+    tabDraft:"1 · Draft v1",
+    tabPrem:"2 · ✦ Premium Version",
+    premProTitle:"✦ Premium Version (Pro)",
+    addGenCmTitle:"Add a general comment on this step",
+    adopt:"Adopt",
+    adoptTitle:"Replace my story text with this version",
+    del:"Delete",
+    delConfirm:"🗑 Confirm?",
+    confirm:"Confirm?",
+    optionalFrom:(t)=>"Optional · from “"+t+"”",
+    retries:(t)=>"Retries: “"+t+"”",
+    fullLead:"From prologue to epilogue, every step of the game in sequence, with player choices and both endings.",
+    hideSums:"Hide summaries",
+    showSums:"Show summaries",
+    legendScene:"Scene",
+    legendChoice:"Player choice",
+    legendEnd:"Act ending",
+    legendSide:"Side quest",
+    legendRetry:"Dashed loop: player retries",
+    detail:"Details",
+    fullDetailHint:"Click any step to view its summary, location, and characters. Double-click (or click a 2<sup>nd</sup> time) on a node to open its story text directly.",
+    actDetailHint:"Click any step in the tree to view its summary, location, characters, and branches. Double-click (or click a 2<sup>nd</sup> time) on a node to open its story text directly.",
+    actDetailWriteTip:" Hover a connector line to insert a step (+).",
+    summary:"Summary",
+    canStartFrom:"Available starting from",
+    locAndChars:"Location & characters",
+    leadsTo:"Leads to",
+    openInAct:"Open in act",
+    viewStory:"Read story",
+    characters:"Characters",
+    writtenBy:(w)=>"To be written by "+w+".",
+    appearsIn:"Appears in",
+    syncOk:"Up to date with source files",
+    syncCopied:"Synced to source files",
+    syncTodo:"Modified here, not yet synced to sources",
+    actStatAria:"Act status",
+    actCounts:(total,written)=>total+" step"+(total===1?"":"s")+" · "+written+" scene"+(written===1?"":"s")+" written",
+    tabTree:"Tree",
+    tabStory:"Story",
+    seeFullTree:"Full story tree",
+    addStep:"Add step",
+    revertVersion:"Revert to original",
+    newStepTitle:"New step",
+    revertErr:(c)=>"Revert failed ("+(c||"error")+").",
+    insertStepHere:"Insert a step here",
+    addStepAfter:"Add a step after this one",
+    prereqs:"Prerequisites",
+    comesFrom:"Comes from",
+    retriesAt:"Player retries at",
+    editStep:"Edit step",
+    seeInStory:"View in story",
+    writeStory:"Write story",
+    fieldTitle:"Title",
+    fieldState:"Status",
+    fieldType:"Step type",
+    fieldLoc:"Location",
+    noneM:"None",
+    noneF:"None",
+    nowhere:"Nowhere",
+    sideQuestFrom:"Side quest: can start from",
+    inMainFlow:"No, part of the main story",
+    prereqHint:"Prerequisites (one per line)",
+    deleteStep:"Delete step",
+    untitled:"Untitled",
+    rightCol:"Right column:",
+    allPrem:"2 · ✦ All Premium",
+    allDraft:"1 · All Draft v1",
+    recitTip:"💡 Highlight any text in the <strong>✦ Premium Version</strong> (or click 💬 beside a paragraph) to add a review comment.",
+    hideBeforeAfter:"Hide Before/After",
+    showBeforeAfter:"Show Before / After",
+    approveEdits:"✓ Approve edits",
+    approveEditsTitle:"Approve all edits in this act and clear green highlights",
+    actCommentsBtn:(n)=>"💬 Comments in this act ("+n+")",
+    recitHint:"Each block is a step in narrative order: your current version on the left, the ✦ Premium Version on the right.",
+    fromPrefix:"From: ",
+    optFromPrefix:"Optional, available from: ",
+    actStart:"Start of act",
+    leadsToPrefix:" · Leads to: ",
+    seeInTree:"View in tree",
+    storyEmpty:"Story not written yet.",
+    pvTouch:"Tap again to open entry",
+    pvClick:"Click to open entry",
+    noResults:"No results",
+    clashErr:(c,n)=>"“"+c+"” already points to the entry "+n+".",
+    cmParaTitle:"Comment on this paragraph",
+    resolved:"✓ Resolved",
+    jumpTextTitle:"Jump to passage in text",
+    genCommentStep:"General comment on this step",
+    viewArrow:"View →",
+    reopen:"Reopen",
+    yourCommentsHead:(open,done)=>"💬 Your comments ("+open+" open"+(done?" · "+done+" resolved":"")+")",
+    addGenCmBtn:"+ General comment",
+    revApplied:"✨ Revision applied",
+    beforeLbl:"Before:",
+    newPassage:"(new passage added)",
+    afterLbl:"After:",
+    removedPassage:"(passage removed)",
+    hideBefore:"Hide Before",
+    approveRev:"✓ Approve revision",
+    revHlTitle:"Revised from review feedback — click to compare Before / After",
+    revBtnHide:"↺ Hide Before",
+    revBtnShow:"↺ Before / After",
+    revDelHide:"✂ Hide removed passage",
+    revDelShow:"✂ Passage removed (show Before)",
+    editCmTitle:"Edit comment",
+    cmPassageTitle:"Comment on this passage",
+    cmGenScope:(t)=>"Applies to the entire step “"+t+"”",
+    mdExportTitle:"# Editorial Review Comments — Premium Version",
+    mdExportMeta:(dt,n)=>"*Exported on "+dt+" · "+n+" comment"+(n===1?"":"s")+"*",
+    mdLocale:"en-US",
+    mdEmpty:"No comments.",
+    mdGenQuote:"> *(General comment on this step)*",
+    mdResolved:"[Resolved]",
+    mdContext:"Context",
+    filterOpen:(n)=>"Open ("+n+")",
+    filterAll:(n)=>"All ("+n+")",
+    filterAct:(n)=>"This act ("+n+")",
+    copyMd:"📋 Copy (.md)",
+    copied:"✓ Copied!",
+    dlMd:"⬇ Download",
+    drawerLocalInfo:"✓ Automatically saved to disk in <code>source/commentaires_revue.md</code>.",
+    drawerBrowserInfo:"💾 Saved in this browser. To persist to disk, run <code>python source/serve_wiki.py</code> or click <b>Copy (.md)</b>.",
+    drawerEmpty:"No comments yet.<br><span class='hint'>Highlight any passage in the ✦ Premium Version column to add one.</span>",
+    statusConnecting:"Connecting…",
+    statusLocal:"Auto-saved to your disk",
+    statusShared:"Changes saved for everyone",
+    statusReadOnly:"Read-only",
+    statusReadOnlyLocal:"Read-only (comments saved in this browser)",
+    statusLoadLocal:"Loading local data…",
+    statusLoadRemote:"Loading edits…",
+    statusTimeout:"Saved edits are not reachable yet",
+    statusUnavail:"Edits unavailable"
+  }
+};
+function detectLang(){
+  try{
+    const qs=new URLSearchParams(location.search);
+    const p=(qs.get("lang")||"").trim().toLowerCase();
+    if(p==="fr"||p==="en")return p;
+  }catch(e){}
+  const saved=(store.get(LANG_KEY)||"").toLowerCase();
+  if(saved==="fr"||saved==="en")return saved;
+  const nav=String((typeof navigator!=="undefined"&&navigator.language)||"").toLowerCase();
+  return nav.startsWith("fr")?"fr":"en";
+}
+let LANG=detectLang();
+const T=k=>I18N[LANG][k];
+let STATUTS=I18N[LANG].statuts,ETATS=I18N[LANG].etats,ACT_ST=I18N[LANG].actSt,TYPES=I18N[LANG].types,CM_TAGS=I18N[LANG].cmTags;
+let CUR_CATS=CATEGORIES,CUR_FICHES=FICHES,CUR_SCENARIO=SCENARIO,CUR_HISTOIRE=HISTOIRE;
+
+const drafts={};const dkey=k=>"revue-brouillon:"+k;
+function setDraft(k,v){drafts[k]=v;try{localStorage.setItem(dkey(k),v)}catch(e){}}
+function getDraft(k){if(k in drafts)return drafts[k];try{const v=localStorage.getItem(dkey(k));if(v!=null){drafts[k]=v;return v}}catch(e){}return null}
+function clearDraft(k){delete drafts[k];try{localStorage.removeItem(dkey(k))}catch(e){}}
+const isSide=n=>!!(n&&n.depuis);
+const typeLabel=n=>n&&n.type==="envers"?T("enversFull"):(isSide(n)?T("sideQuest"):(TYPES.find(t=>t[0]===n.type)||[0,""])[1]);
+const liveNs=(a,ns)=>{const x=actOf(a.id);return x&&Array.isArray(x.noeuds)?x.noeuds:ns};
 
 /* theme */
-const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let theme=store.get("wiki-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 const applyTheme=()=>document.documentElement.setAttribute("data-theme",theme);applyTheme();
 $("#theme").onclick=()=>{theme=theme==="dark"?"light":"dark";store.set("wiki-theme",theme);applyTheme()};
@@ -384,12 +836,75 @@ $("#menuBtn").onclick=()=>{if(innerWidth>860){const h=document.body.classList.to
 try{if(localStorage.getItem("wiki-navhide"))document.body.classList.add("navhide")}catch(e){}
 $("#logo").onclick=()=>{location.hash="accueil"};
 
-/* pages : accueil + annexes + actes */
-const ANNEXES=[];let ACCUEIL="";
-(function(){const parts=HISTOIRE.split(/^## /m);ACCUEIL=parts[0].trim();const used={};
- for(const p of parts.slice(1)){const nl=p.indexOf("\n");const titre=(nl<0?p:p.slice(0,nl)).trim();let id="page-"+slug(titre);if(used[id])id+="-"+(++used[id]);used[id]=1;ANNEXES.push({id,titre,src:(nl<0?"":p.slice(nl+1)).trim(),kicker:"Annexe"})}})();
-const ACTES=SCENARIO.map(a=>Object.assign({},a));
-const SEQ=[{id:"arbre-complet",titre:"L'arbre complet",kicker:"Tout le scénario"}].concat(ACTES.map(a=>({id:a.id,titre:a.titre,kicker:a.kicker})).concat(ANNEXES.map(p=>({id:p.id,titre:p.titre,kicker:"Annexe"}))));
+/* pages : accueil + annexes + actes (canonical annex IDs preserved across languages) */
+const FR_ANNEX_IDS=(function(){const parts=HISTOIRE.split(/^## /m),ids=[],used={};
+  for(const p of parts.slice(1)){const nl=p.indexOf("\n");const titre=(nl<0?p:p.slice(0,nl)).trim();let id="page-"+slug(titre);if(used[id])id+="-"+(++used[id]);used[id]=1;ids.push(id)}
+  return ids})();
+let ANNEXES=[],ACCUEIL="",ACTES=[],SEQ=[];
+function applyLangData(){
+  STATUTS=I18N[LANG].statuts;ETATS=I18N[LANG].etats;ACT_ST=I18N[LANG].actSt;TYPES=I18N[LANG].types;CM_TAGS=I18N[LANG].cmTags;
+  CUR_CATS=LANG==="en"?CATEGORIES_EN:CATEGORIES;
+  CUR_FICHES=LANG==="en"?FICHES_EN:FICHES;
+  CUR_SCENARIO=LANG==="en"?SCENARIO_EN:SCENARIO;
+  CUR_HISTOIRE=LANG==="en"?HISTOIRE_EN:HISTOIRE;
+  const parts=CUR_HISTOIRE.split(/^## /m);ACCUEIL=parts[0].trim();ANNEXES=[];const used={};
+  parts.slice(1).forEach((p,idx)=>{const nl=p.indexOf("\n");const titre=(nl<0?p:p.slice(0,nl)).trim();
+    let id=FR_ANNEX_IDS[idx]||("page-"+slug(titre));if(used[id])id+="-"+(++used[id]);used[id]=1;
+    ANNEXES.push({id,titre,src:(nl<0?"":p.slice(nl+1)).trim(),kicker:T("annex")})});
+  ACTES=CUR_SCENARIO.map(a=>Object.assign({},a));
+  SEQ=[{id:"arbre-complet",titre:T("fullTree"),kicker:T("fullKicker")}].concat(ACTES.map(a=>({id:a.id,titre:a.titre,kicker:a.kicker})).concat(ANNEXES.map(p=>({id:p.id,titre:p.titre,kicker:T("annex")}))));
+}
+function applyLangChrome(){
+  document.documentElement.lang=LANG;
+  $("#menuBtn").setAttribute("aria-label",T("menuLabel"));$("#menuBtn").title=T("menuLabel");
+  $("#logo").innerHTML=esc(T("appTitle"))+"<small>"+esc(T("logoSub"))+"</small>";
+  $("#q").placeholder=T("searchPh");
+  $("#cmOpenBtn").title=T("cmBtnTitle");
+  $("#cmLbl").textContent=T("cmBtnLbl");
+  $("#langSw").setAttribute("aria-label",T("langGroup"));
+  $("#langSw").querySelectorAll("button[data-lang]").forEach(b=>{const on=b.dataset.lang===LANG;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
+  $("#theme").setAttribute("aria-label",T("themeLabel"));$("#theme").title=T("themeLabel");
+  $("#cmSelPop").textContent=T("selPop");
+  $("#cmTagChips").querySelectorAll(".cm-tchip").forEach(b=>{if(CM_TAGS[b.dataset.tag])b.textContent=CM_TAGS[b.dataset.tag]});
+  $("#cmText").placeholder=T("cmPlaceholder");
+  $("#cmHint").textContent=T("cmHint");
+  $("#cmCancel").textContent=T("cancel");
+  $("#cmSave").textContent=T("save");
+  $("#cmDrawer").setAttribute("aria-label",T("drawerAria"));
+  $("#cmDrawerTitle").textContent=T("drawerTitle");
+  $("#cmDrawerClose").setAttribute("aria-label",T("close"));
+  $("#fModalTitle").textContent=T("newFicheTitle");
+  $("#fModalSub").textContent=T("newFicheSub");
+  $("#fNomLbl").textContent=T("fNom");
+  $("#fCatLbl").textContent=T("fCat");
+  const prevCat=$("#fCat").value;
+  $("#fCat").innerHTML=Object.keys(CUR_CATS).map(c=>"<option value='"+c+"'>"+esc(CUR_CATS[c])+"</option>").join("");
+  if(prevCat&&CUR_CATS[prevCat])$("#fCat").value=prevCat;
+  $("#fAliasLbl").textContent=T("fAlias");
+  $("#fAlias").placeholder=T("fAliasPh");
+  $("#fResLbl").textContent=T("fRes");
+  $("#fTxtLbl").textContent=T("fTxt");
+  $("#fTxt").placeholder=T("fTxtPh");
+  $("#fCancel").textContent=T("cancel");
+  $("#fOk").textContent=T("fCreate");
+}
+function setLang(next){
+  if(next!=="fr"&&next!=="en")return;
+  if(next===LANG)return;
+  LANG=next;
+  store.set(LANG_KEY,LANG);
+  try{const u=new URL(location.href);if(u.searchParams.has("lang")){u.searchParams.set("lang",LANG);history.replaceState(null,"",u.toString())}}catch(e){}
+  hidePv();q.value="";sg.style.display="none";
+  applyLangData();
+  rebuildFiches();
+  rebuildStepMap();
+  applyLangChrome();
+  setStatus();
+  if(cmDrawerOpen)renderCmDrawer();
+  if(busy()){pendingRender=true;return}
+  rerenderKeepScroll();
+}
+$("#langSw").querySelectorAll("button[data-lang]").forEach(b=>{b.onclick=()=>setLang(b.dataset.lang)});
 
 /* state */
 let db=null,canWrite=false,editing=false,pendingRender=false;
@@ -401,7 +916,6 @@ const COMMENTS={};
 const CM_LS_KEY="revue-premium-comments-v1";
 const CM_DEL_KEY="revue-premium-comments-deleted-v1";
 const REV_ACK_KEY="revue-premium-rev-ack-v1";
-const CM_TAGS={change:"À changer",cut:"À couper",love:"J'adore",question:"Question"};
 const REV_ACK={};
 const REV_OPEN=new Set();
 let cmFilter="open",cmDrawerOpen=false,cmSelDraft=null,cmModalState=null,revShowAll=false;
@@ -410,7 +924,7 @@ const busy=()=>editing||UI.editNode||UI.editStory!==null;
 const actOf=id=>{const a=ACTES.find(x=>x.id===id);if(!a)return null;const o=ACTDB[id],own=o&&Array.isArray(o.noeuds)&&!(o.exporte&&o.modifie&&o.exporte>=o.modifie);return Object.assign({},a,{noeuds:own?o.noeuds:a.noeuds,statut:o&&STATUTS[o.statut]?o.statut:a.statut,modifie:o&&o.modifie,exporte:o&&o.exporte})};
 
 function rebuildFiches(){
-  ALL=FICHES.concat(PERSO.filter(p=>!FICHES.some(f=>f.id===p.id)));BYID={};ALL.forEach(f=>BYID[f.id]=f);
+  ALL=CUR_FICHES.concat(PERSO.filter(p=>!CUR_FICHES.some(f=>f.id===p.id)));BYID={};ALL.forEach(f=>BYID[f.id]=f);
   const list=[];KWMAP={};
   for(const f of ALL)for(const a of [f.nom].concat(f.alias||[])){const al=String(a).trim();if(!al)continue;const k=al.replace(/’/g,"'");if(!(k in KWMAP)){KWMAP[k]=f.id;list.push(al)}}
   list.sort((a,b)=>b.length-a.length);
@@ -429,31 +943,23 @@ function rebuildStepMap(){
 }
 function stepLinkHtml(id,shortSee){
   const st=STEP_MAP[id];if(!st)return esc(id);
-  const label=shortSee?"voir ↗":"« "+st.titre+" »";
+  const label=shortSee?T("seeShort"):T("quote")(st.titre);
   return "<a class='step-ref nolink"+(shortSee?" step-see":"")+"' href='#"+esc(st.actId)+"' data-step-act='"+esc(st.actId)+"' data-step-id='"+esc(id)+"' title='"+esc(st.actKicker+" · "+st.titre)+"'>"+esc(label)+"</a>";
 }
 function inline(s){
   let h=esc(s);
   h=h.replace(/\*\*((?:[^*]|\*(?!\*))+)\*\*/g,"<strong>$1</strong>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<em>$2</em>").replace(/~([^~]+)~/g,"<span class='stage'>~$1~</span>");
-  // Remplacer les IDs d'étapes techniques (`xronce`, `a1-6`, `xmwe5deqo`, `e2`...) par leur vrai titre français cliquable
   if(STEP_RE){
-    // Parenthèse juste après « Titre » : si c'est déjà le titre de l'étape -> « Titre » voir ↗ ; si c'est une citation -> « Citation » (« Titre de l'étape »)
     h=h.replace(/«\s*([^»]+?)\s*»(\s*)\(\s*`?([a-zA-Z0-9_-]+)`?\s*\)/g,(m,q,sp,id)=>{const st=STEP_MAP[id];if(!st)return m;return "« "+q+" »"+sp+(q.trim().toLowerCase()===st.titre.trim().toLowerCase()?stepLinkHtml(id,true):"("+stepLinkHtml(id,false)+")")});
-    // Cas « Arbre aux vitraux (e2) » -> Arbre aux vitraux voir ↗
-    h=h.replace(/([Aa]rbre aux vitraux\s*)\(\s*`?(e2)`?\s*\)/g,(m,pre,id)=>STEP_MAP[id]?pre+stepLinkHtml(id,true):m);
-    // Tous les autres IDs d'étapes (avec ou sans backticks) -> « Vrai titre » cliquable (sans toucher aux balises HTML)
     h=h.replace(/(<[^>]+>)|([^<]+)/g,(m,tag,txt)=>{
       if(tag)return tag;
       return txt.replace(STEP_RE,(m2,id)=>STEP_MAP[id]?stepLinkHtml(id,false):m2);
     });
-    // Français propre : d'« Le retour au village » -> de « Le retour au village »
     h=h.replace(/\b(d|D)(?:&#39;|’)(<a class='step-ref\b)/g,"$1e $2");
   }
-  // Backticks restants éventuels -> code propre sans backticks visibles
   h=h.replace(/`([^`]+)`/g,"<code class='ic'>$1</code>");
-  // Pastilles lisibles : (proposition à trancher) -> badge compact ⚖️ À trancher ; si suivi de texte long, le texte reste hors pastille !
-  h=h.replace(/\((proposition\s+à\s+trancher)(?:\s*[:—-]\s*([^()]+))?\)/gi,(m,w,rest)=>'<span class="pill p-proposition nolink">⚖️ À trancher</span>'+(rest?" "+rest.trim():""));
-  return h.replace(/\((décidé|proposition|piste)([^()]*)\)/gi,(m,w,r)=>{const k=w.toLowerCase()==="décidé"?"decide":w.toLowerCase();return '<span class="pill p-'+k+' nolink">'+esc(w[0].toUpperCase()+w.slice(1))+r+"</span>"})
+  h=h.replace(/\((?:proposition\s+à\s+trancher|proposal\s+to\s+decide)(?:\s*[:—-]\s*([^()]+))?\)/gi,(m,rest)=>'<span class="pill p-proposition nolink">'+T("toDecide")+'</span>'+(rest?" "+rest.trim():""));
+  return h.replace(/\((décidé|proposition|piste|decided|proposal|draft)([^()]*)\)/gi,(m,w,r)=>{const lw=w.toLowerCase();const k=(lw==="décidé"||lw==="decided")?"decide":(lw==="piste"||lw==="draft")?"piste":"proposition";return '<span class="pill p-'+k+' nolink">'+esc(w[0].toUpperCase()+w.slice(1))+r+"</span>"})
 }
 function md(src){const L=src.split("\n");let o="",i=0,para=[];const fl=()=>{if(para.length){o+="<p>"+para.map(inline).join("<br>")+"</p>";para=[]}};
   while(i<L.length){const l=L[i];let m;
@@ -486,44 +992,45 @@ function caseItems(key,src){const d=CASES[key]||{modifs:{},ajouts:[]},items=[],a
   for(const b of blocks(src)){const h=djb2(b),m=(d.modifs||{})[h];items.push({kind:"orig",key:h,src:b,texte:m?m.texte:b,etat:m?(m.supprime?"deleted":"modified"):"orig"});emit(h)}
   const pl=new Set(items.map(i=>i.key));for(const a of aj)if(!pl.has(a.id)){items.push({kind:"ajout",key:a.id,texte:a.texte,etat:"added"});pl.add(a.id)}return items}
 const writeQ={};
-function queueWrite(path,fn){writeQ[path]=(writeQ[path]||Promise.resolve()).then(fn).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;setStatus()}flash("Échec de l'enregistrement : "+(e&&e.message||e))});return writeQ[path]}
+function queueWrite(path,fn){writeQ[path]=(writeQ[path]||Promise.resolve()).then(fn).catch(e=>{if(e&&e.code==="invalid_argument"){canWrite=false;setStatus()}flash(T("saveFail")+(e&&e.message||e))});return writeQ[path]}
 function saveCases(key,data){if(!db)return;CASES[key]=data;queueWrite("cases/"+key,()=>db.doc("cases/"+key).set(data))}
 const cclone=d=>clone(d||{modifs:{},ajouts:[]});
 function relink(d,id){const a=(d.ajouts||[]).find(x=>x.id===id);if(!a)return;for(const x of d.ajouts)if(x.apres===id)x.apres=a.apres}
 function renderCases(box,key,src,selfId){box.innerHTML="";box.classList.add("prose");
-  const adder=after=>{const a=document.createElement("div");a.className="adder";const b=document.createElement("button");b.textContent="+ Ajouter une case ici";b.disabled=!canWrite;b.onclick=()=>openEditor(a,{kind:"new",apres:after,texte:""},key);a.appendChild(b);box.appendChild(a)};
+  const adder=after=>{const a=document.createElement("div");a.className="adder";const b=document.createElement("button");b.textContent=T("addBlock");b.disabled=!canWrite;b.onclick=()=>openEditor(a,{kind:"new",apres:after,texte:""},key);a.appendChild(b);box.appendChild(a)};
   adder("debut");
+  const ctags=T("caseTags");
   for(const it of caseItems(key,src)){const c=document.createElement("div");c.className="case "+({added:"added",modified:"modified",deleted:"deleted"}[it.etat]||"");
     const body=document.createElement("div");body.className="body";body.innerHTML=md(it.texte);c.appendChild(body);
-    if(it.etat!=="orig"){const t=document.createElement("span");t.className="tag pill t-"+it.etat;t.textContent={added:"Ajouté",modified:"Modifié",deleted:"Supprimé"}[it.etat];c.appendChild(t)}
+    if(it.etat!=="orig"){const t=document.createElement("span");t.className="tag pill t-"+it.etat;t.textContent=ctags[it.etat];c.appendChild(t)}
     const tools=document.createElement("div");tools.className="tools";const b=document.createElement("button");b.className="sbtn";b.disabled=!canWrite;
-    if(it.etat==="deleted"){b.textContent="Rétablir";b.onclick=()=>{const d=cclone(CASES[key]);delete d.modifs[it.key];saveCases(key,d);render()}}
-    else{b.textContent="Modifier";b.onclick=()=>openEditor(c,it,key)}
+    if(it.etat==="deleted"){b.textContent=T("restore");b.onclick=()=>{const d=cclone(CASES[key]);delete d.modifs[it.key];saveCases(key,d);render()}}
+    else{b.textContent=T("edit");b.onclick=()=>openEditor(c,it,key)}
     tools.appendChild(b);
-    if(it.etat!=="deleted")tools.appendChild(trashBtn(()=>{const d=cclone(CASES[key]);d.modifs=d.modifs||{};d.ajouts=d.ajouts||[];if(it.kind==="ajout"){relink(d,it.key);d.ajouts=d.ajouts.filter(x=>x.id!==it.key)}else d.modifs[it.key]={texte:it.src,supprime:true,maj:now()};saveCases(key,d);render()}));c.appendChild(tools);if(getDraft("c:"+key+":"+it.key)!=null)body.insertAdjacentHTML("beforeend","<p class='hint' style='color:var(--accent)'>Brouillon non enregistré retrouvé : clique sur Modifier pour le reprendre.</p>");box.appendChild(c);linkify(body,selfId);adder(it.key)}}
+    if(it.etat!=="deleted")tools.appendChild(trashBtn(()=>{const d=cclone(CASES[key]);d.modifs=d.modifs||{};d.ajouts=d.ajouts||[];if(it.kind==="ajout"){relink(d,it.key);d.ajouts=d.ajouts.filter(x=>x.id!==it.key)}else d.modifs[it.key]={texte:it.src,supprime:true,maj:now()};saveCases(key,d);render()}));c.appendChild(tools);if(getDraft("c:"+key+":"+it.key)!=null)body.insertAdjacentHTML("beforeend","<p class='hint' style='color:var(--accent)'>"+esc(T("draftFoundEdit"))+"</p>");box.appendChild(c);linkify(body,selfId);adder(it.key)}}
 function openEditor(el,it,key){if(busy())return;editing=true;
   const dk="c:"+key+":"+(it.kind==="new"?"new-"+it.apres:it.key);const ed=document.createElement("div");ed.className="editor";const ta=document.createElement("textarea");const dr=getDraft(dk);ta.value=dr!=null?dr:it.texte;ta.oninput=()=>setDraft(dk,ta.value);ed.appendChild(ta);
-  if(dr!=null){const n0=document.createElement("div");n0.className="hint";n0.style.color="var(--accent)";n0.textContent="Brouillon non enregistré retrouvé.";ed.appendChild(n0)}
+  if(dr!=null){const n0=document.createElement("div");n0.className="hint";n0.style.color="var(--accent)";n0.textContent=T("draftFound");ed.appendChild(n0)}
   const row=document.createElement("div");row.className="row";const mk=(t,c,fn)=>{const b=document.createElement("button");b.className="sbtn "+c;b.textContent=t;b.onclick=fn;row.appendChild(b)};
   const close=()=>{clearDraft(dk);editing=false;render()};
-  mk("Enregistrer","primary",()=>{const v=ta.value.trim(),d=cclone(CASES[key]);d.modifs=d.modifs||{};d.ajouts=d.ajouts||[];
+  mk(T("save"),"primary",()=>{const v=ta.value.trim(),d=cclone(CASES[key]);d.modifs=d.modifs||{};d.ajouts=d.ajouts||[];
     if(it.kind==="new"){if(v)d.ajouts.push({id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),apres:it.apres,texte:v,maj:now()})}
     else if(it.kind==="ajout"){const a=d.ajouts.find(a=>a.id===it.key);if(a){if(v){a.texte=v;a.maj=now()}else{relink(d,it.key);d.ajouts=d.ajouts.filter(x=>x.id!==it.key)}}}
     else{if(v===it.src)delete d.modifs[it.key];else if(!v)d.modifs[it.key]={texte:it.src,supprime:true,maj:now()};else d.modifs[it.key]={texte:v,maj:now()}}
     saveCases(key,d);close()});
-  mk("Annuler","",close);
-  if(it.kind==="orig")mk("Supprimer la case","danger",()=>{const d=cclone(CASES[key]);d.modifs=d.modifs||{};d.modifs[it.key]={texte:it.src,supprime:true,maj:now()};saveCases(key,d);close()});
-  if(it.kind==="ajout")mk("Supprimer la case","danger",()=>{const d=cclone(CASES[key]);relink(d,it.key);d.ajouts=(d.ajouts||[]).filter(x=>x.id!==it.key);saveCases(key,d);close()});
-  if(it.kind==="orig"&&it.etat==="modified")mk("Revenir au texte d'origine","",()=>{const d=cclone(CASES[key]);delete d.modifs[it.key];saveCases(key,d);close()});
-  ed.appendChild(row);const h=document.createElement("div");h.className="hint";h.textContent="Mise en forme : ### intertitre, - liste, **gras**, *italique*, (proposition …) ou (décidé …) pour une pastille. Une ligne vide sépare deux cases.";ed.appendChild(h);
+  mk(T("cancel"),"",close);
+  if(it.kind==="orig")mk(T("deleteBlock"),"danger",()=>{const d=cclone(CASES[key]);d.modifs=d.modifs||{};d.modifs[it.key]={texte:it.src,supprime:true,maj:now()};saveCases(key,d);close()});
+  if(it.kind==="ajout")mk(T("deleteBlock"),"danger",()=>{const d=cclone(CASES[key]);relink(d,it.key);d.ajouts=(d.ajouts||[]).filter(x=>x.id!==it.key);saveCases(key,d);close()});
+  if(it.kind==="orig"&&it.etat==="modified")mk(T("revertOrig"),"",()=>{const d=cclone(CASES[key]);delete d.modifs[it.key];saveCases(key,d);close()});
+  ed.appendChild(row);const h=document.createElement("div");h.className="hint";h.textContent=T("fmtHint");ed.appendChild(h);
   if(it.kind==="new")el.replaceWith(ed);else{el.innerHTML="";el.className="case";el.appendChild(ed)}ta.focus()}
 
 /* nav */
-function navHtml(cur){let h="<a href='#accueil' class='"+(cur==="accueil"?"cur":"")+"'>Accueil</a><h4>Le scénario</h4><a href='#arbre-complet' class='"+(cur==="arbre-complet"?"cur":"")+"'><small>Arbre</small>L'arbre complet</a>";
+function navHtml(cur){let h="<a href='#accueil' class='"+(cur==="accueil"?"cur":"")+"'>"+esc(T("home"))+"</a><h4>"+esc(T("scenarioSec"))+"</h4><a href='#arbre-complet' class='"+(cur==="arbre-complet"?"cur":"")+"'><small>"+esc(T("treeShort"))+"</small>"+esc(T("fullTree"))+"</a>";
   for(const a of ACTES)h+="<a href='#"+a.id+"' class='"+(cur===a.id?"cur":"")+"'><small>"+esc(a.kicker)+"</small>"+esc(a.titre)+"</a>";
-  h+="<h4>Annexes</h4>";for(const p of ANNEXES)h+="<a href='#"+p.id+"' class='"+(cur===p.id?"cur":"")+"'>"+esc(p.titre)+"</a>";
-  for(const c in CATEGORIES){const fs=ALL.filter(f=>f.cat===c);if(!fs.length)continue;h+="<h4>"+esc(CATEGORIES[c])+"</h4>";for(const f of fs)h+="<a href='#"+f.id+"' class='"+(cur===f.id?"cur":"")+"'>"+esc(f.nom)+"</a>"}
-  return h+"<button class='newbtn' id='newF'"+(canWrite?"":" disabled title='Enregistrement indisponible'")+">+ Nouvelle fiche</button>"}
+  h+="<h4>"+esc(T("annexes"))+"</h4>";for(const p of ANNEXES)h+="<a href='#"+p.id+"' class='"+(cur===p.id?"cur":"")+"'>"+esc(p.titre)+"</a>";
+  for(const c in CUR_CATS){const fs=ALL.filter(f=>f.cat===c);if(!fs.length)continue;h+="<h4>"+esc(CUR_CATS[c])+"</h4>";for(const f of fs)h+="<a href='#"+f.id+"' class='"+(cur===f.id?"cur":"")+"'>"+esc(f.nom)+"</a>"}
+  return h+"<button class='newbtn' id='newF'"+(canWrite?"":" disabled title='"+esc(T("saveUnavail"))+"'")+">"+esc(T("newFicheBtn"))+"</button>"}
 const img=f=>f.portrait&&PORTRAITS[f.portrait]?PORTRAITS[f.portrait]:"";
 function pager(id){const i=SEQ.findIndex(s=>s.id===id);if(i<0)return "";const p=SEQ[i-1],n=SEQ[i+1];
   return "<div class='pager'>"+(p?"<a href='#"+p.id+"'><small>"+esc(p.kicker)+"</small>← "+esc(p.titre)+"</a>":"<span></span>")+(n?"<a href='#"+n.id+"' style='text-align:right'><small>"+esc(n.kicker)+"</small>"+esc(n.titre)+" →</a>":"<span></span>")+"</div>"}
@@ -537,37 +1044,35 @@ function render(){
   if(id==="accueil")renderHome(art);
   else if(id==="arbre-complet")renderFull(art);
   else if(ACTES.some(a=>a.id===id))renderActe(art,actOf(id));
-  else if(ANNEXES.some(p=>p.id===id)){const p=ANNEXES.find(p=>p.id===id);art.innerHTML="<div class='kicker'>Annexe</div><h1>"+esc(p.titre)+"</h1><div class='sub'>Les règles du monde, valables dans tout le scénario</div>";const b=document.createElement("div");art.appendChild(b);renderCases(b,p.id,p.src,null);art.insertAdjacentHTML("beforeend",pager(id))}
+  else if(ANNEXES.some(p=>p.id===id)){const p=ANNEXES.find(p=>p.id===id);art.innerHTML="<div class='kicker'>"+esc(T("annex"))+"</div><h1>"+esc(p.titre)+"</h1><div class='sub'>"+esc(T("annexSub"))+"</div>";const b=document.createElement("div");art.appendChild(b);renderCases(b,p.id,p.src,null);art.insertAdjacentHTML("beforeend",pager(id))}
   else if(BYID[id])renderFiche(art,BYID[id]);
-  else art.innerHTML="<h1>Page introuvable</h1><p>Cette page n'existe pas (encore). <a href='#accueil'>Retour à l'accueil</a></p>";
-  const t=BYID[id]?BYID[id].nom:(SEQ.find(s=>s.id===id)||{}).titre;document.title=(t?t+" · ":"")+"Wiki de l'histoire";
-  /* aller droit à une étape (bouton « Voir dans l'histoire », etc.) : on recommence un peu plus tard, au cas où la page bouge encore (demandé par la rédaction le 15 nov.) */
+  else art.innerHTML="<h1>"+esc(T("notFoundTitle"))+"</h1><p>"+esc(T("notFoundBody"))+"<a href='#accueil'>"+esc(T("backHome"))+"</a></p>";
+  const t=BYID[id]?BYID[id].nom:(SEQ.find(s=>s.id===id)||{}).titre;document.title=(t?t+" · ":"")+T("appTitle");
   if(UI.goto){const g=UI.goto,gcm=UI.gotoCm,rec=UI.view==="recit";UI.goto=null;UI.gotoCm=null;const go=()=>{const el=(gcm&&(document.querySelector("mark.cm-hl[data-cm-id='"+gcm+"']")||document.getElementById("cm-card-"+gcm)))||document.getElementById((rec?"ch-":"nd-")+g);if(el){el.scrollIntoView({block:gcm?"center":(rec?"start":"center")});if(gcm){el.classList.remove("cm-flash");void el.offsetWidth;el.classList.add("cm-flash")}}};requestAnimationFrame(go);setTimeout(go,150);setTimeout(go,500)}
 }
 function renderHome(art){
-  art.innerHTML="<h1>Wiki de l'histoire</h1><div class='sub'>Le monde, le scénario et les personnages du jeu</div>";
+  art.innerHTML="<h1>"+esc(T("appTitle"))+"</h1><div class='sub'>"+esc(T("homeSub"))+"</div>";
   const b=document.createElement("div");art.appendChild(b);renderCases(b,"accueil",ACCUEIL,null);
-  let h="<h2 class='sec'>Le scénario</h2><div class='cards'><a href='#arbre-complet' class='full'><span class='kicker'>Tout le scénario</span><b>L'arbre complet</b></a>";
+  let h="<h2 class='sec'>"+esc(T("scenarioSec"))+"</h2><div class='cards'><a href='#arbre-complet' class='full'><span class='kicker'>"+esc(T("fullKicker"))+"</span><b>"+esc(T("fullTree"))+"</b></a>";
   for(const a of ACTES)h+="<a href='#"+a.id+"'><span class='kicker'>"+esc(a.kicker)+"</span><b>"+esc(a.titre)+"</b></a>";
-  for(const p of ANNEXES)h+="<a href='#"+p.id+"' class='annexe'><span class='kicker'>Annexe</span><b>"+esc(p.titre)+"</b></a>";
-  h+="</div><h2 class='sec'>Les fiches</h2><div class='cols'>";
-  for(const c in CATEGORIES){const fs=ALL.filter(f=>f.cat===c);if(!fs.length)continue;h+="<div><h3><a href='#"+fs[0].id+"'>"+esc(CATEGORIES[c])+"</a></h3><ul>"+fs.map(f=>"<li><a href='#"+f.id+"'>"+esc(f.nom)+"</a></li>").join("")+"</ul></div>"}
+  for(const p of ANNEXES)h+="<a href='#"+p.id+"' class='annexe'><span class='kicker'>"+esc(T("annex"))+"</span><b>"+esc(p.titre)+"</b></a>";
+  h+="</div><h2 class='sec'>"+esc(T("fichesSec"))+"</h2><div class='cols'>";
+  for(const c in CUR_CATS){const fs=ALL.filter(f=>f.cat===c);if(!fs.length)continue;h+="<div><h3><a href='#"+fs[0].id+"'>"+esc(CUR_CATS[c])+"</a></h3><ul>"+fs.map(f=>"<li><a href='#"+f.id+"'>"+esc(f.nom)+"</a></li>").join("")+"</ul></div>"}
   art.insertAdjacentHTML("beforeend",h+"</div>");
 }
 function renderFiche(art,f){
-  let ib="<aside class='infobox'><div class='ttl'>"+esc(f.nom)+"</div>"+(img(f)?"<img alt='' src='"+img(f)+"'>":"<div class='ph'>"+esc((f.nom.replace(/^(Le |La |Les |L'|L’)/,"")[0]||"?").toUpperCase())+"</div>")+"<table>";
-  ib+="<tr><th>Catégorie</th><td>"+esc(CATEGORIES[f.cat]||f.cat)+"</td></tr><tr><th>Statut</th><td><span class='pill p-"+f.statut+"'>"+STATUTS[f.statut]+"</span></td></tr>";
+  let ib="<aside class='infobox'><div class='ttl'>"+esc(f.nom)+"</div>"+(img(f)?"<img alt='' src='"+img(f)+"'>":"<div class='ph'>"+esc((f.nom.replace(/^(Le |La |Les |L'|L’|The |A |An )/i,"")[0]||"?").toUpperCase())+"</div>")+"<table>";
+  ib+="<tr><th>"+esc(T("category"))+"</th><td>"+esc(CUR_CATS[f.cat]||f.cat)+"</td></tr><tr><th>"+esc(T("statusLbl"))+"</th><td><span class='pill p-"+f.statut+"'>"+esc(STATUTS[f.statut]||f.statut)+"</span></td></tr>";
   for(const k in (f.infos||{}))ib+="<tr><th>"+esc(k)+"</th><td>"+esc(f.infos[k])+"</td></tr>";
-  if(f.alias&&f.alias.length)ib+="<tr><th>Aussi appelé</th><td class='nolink'>"+esc(f.alias.join(", "))+"</td></tr>";
-  art.innerHTML="<div class='kicker'>"+esc(CATEGORIES[f.cat]||"")+"</div><h1>"+esc(f.nom)+"</h1><div class='sub'><span class='pill p-"+f.statut+"'>"+STATUTS[f.statut]+"</span></div>"+ib+"</table></aside>"+(f.resume?"<p class='lead'>"+esc(f.resume)+"</p>":"");
+  if(f.alias&&f.alias.length)ib+="<tr><th>"+esc(T("alsoKnown"))+"</th><td class='nolink'>"+esc(f.alias.join(", "))+"</td></tr>";
+  art.innerHTML="<div class='kicker'>"+esc(CUR_CATS[f.cat]||"")+"</div><h1>"+esc(f.nom)+"</h1><div class='sub'><span class='pill p-"+f.statut+"'>"+esc(STATUTS[f.statut]||f.statut)+"</span></div>"+ib+"</table></aside>"+(f.resume?"<p class='lead'>"+esc(f.resume)+"</p>":"");
   linkify(art.querySelector(".lead"),f.id);art.querySelectorAll(".infobox td:not(.nolink)").forEach(td=>linkify(td,f.id));
   const b=document.createElement("div");art.appendChild(b);renderCases(b,"fiche-"+f.id,f.texte||"",f.id);
-  // Apparaît dans : étapes du scénario, puis annexes et fiches
   const steps=[];for(const a0 of ACTES){const a=actOf(a0.id);for(const n of a.noeuds)if((n.personnages||[]).includes(f.id)||n.lieu===f.id||mentions(f,(n.texte||"")+" "+(n.histoire||"")))steps.push("<a href='#"+a.id+"' data-node='"+esc(n.id)+"'>"+esc(a.kicker)+" · "+esc(n.titre)+"</a>")}
   const ap=[];for(const p of ANNEXES)if(mentions(f,p.src))ap.push("<a href='#"+p.id+"'>"+esc(p.titre)+"</a>");
   for(const g of ALL)if(g.id!==f.id&&mentions(f,(g.texte||"")+" "+(g.resume||"")))ap.push("<a href='#"+g.id+"'>"+esc(g.nom)+"</a>");
   const d=document.createElement("div");d.className="appears";
-  d.innerHTML="<b>Dans le scénario</b><br>"+(steps.join("")||"<span style='color:var(--muted)'>Aucune étape encore.</span>")+"<br><br><b>Mentionné dans</b><br>"+(ap.join("")||"<span style='color:var(--muted)'>Nulle part encore.</span>");
+  d.innerHTML="<b>"+esc(T("inScenario"))+"</b><br>"+(steps.join("")||"<span style='color:var(--muted)'>"+esc(T("noStepsYet"))+"</span>")+"<br><br><b>"+esc(T("mentionedIn"))+"</b><br>"+(ap.join("")||"<span style='color:var(--muted)'>"+esc(T("nowhereYet"))+"</span>");
   d.querySelectorAll("a[data-node]").forEach(a=>a.addEventListener("click",()=>{UI.sel=a.dataset.node;UI.view="arbre"}));
   art.appendChild(d);
 }
@@ -576,19 +1081,19 @@ function renderFiche(art,f){
 const etatOf=n=>n.etat==="ecrit"?"relire":ETATS.some(e=>e[0]===n.etat)?n.etat:"idee";
 const cmCountFor=(nodeId,onlyOpen)=>Object.values(COMMENTS).filter(c=>c&&c.nodeId===nodeId&&(!onlyOpen||!c.resolved)).length;
 const revCountFor=n=>((n&&n.revisions)||[]).filter(r=>r&&r.id&&!REV_ACK[r.id]).length;
-const etatBadge=n=>{const cc=n?cmCountFor(n.id,true):0,rc=revCountFor(n);return "<span class='etat "+etatOf(n)+"'>"+ETATS.find(e=>e[0]===etatOf(n))[1]+"</span>"+(!UI.hideNotes&&n&&n.notes?"<span class='etat propo'>Propositions</span>":"")+(n&&n.premium?"<span class='etat prem'>✦ Premium</span>":(n&&n.brouillon?"<span class='etat draft'>Brouillon v1</span>":""))+(!UI.hideNotes&&n&&n.traduction?"<span class='etat trad'>Traduction</span>":"")+(rc?"<span class='etat trad' style='margin-left:8px'>✨ "+rc+" modif"+(rc>1?"s":"")+"</span>":"")+(cc?"<span class='etat relire' style='margin-left:8px'>💬 "+cc+"</span>":"")};
+const etatBadge=n=>{const cc=n?cmCountFor(n.id,true):0,rc=revCountFor(n);return "<span class='etat "+etatOf(n)+"'>"+esc(ETATS.find(e=>e[0]===etatOf(n))[1])+"</span>"+(!UI.hideNotes&&n&&n.notes?"<span class='etat propo'>"+esc(T("proposals"))+"</span>":"")+(n&&n.premium?"<span class='etat prem'>✦ Premium</span>":(n&&n.brouillon?"<span class='etat draft'>"+esc(T("draftV1"))+"</span>":""))+(!UI.hideNotes&&n&&n.traduction?"<span class='etat trad'>"+esc(T("translation"))+"</span>":"")+(rc?"<span class='etat trad' style='margin-left:8px'>"+esc(T("modifCount")(rc))+"</span>":"")+(cc?"<span class='etat relire' style='margin-left:8px'>💬 "+cc+"</span>":"")};
 const activeDraftField=n=>{if(!n)return null;const pref=DRAFT_TAB[n.id]||UI.draftPref||"premium";if(pref==="premium"&&n.premium)return "premium";if(pref==="brouillon"&&n.brouillon)return "brouillon";return n.premium?"premium":(n.brouillon?"brouillon":null)};
-const oneNoteHtml=(n,field,cls,title,extraBtn)=>n&&n[field]?"<aside class='agent-note "+cls+"' data-notefield='"+field+"'><div class='an-head'><div class='an-ttl'>"+title+"</div>"+(canWrite?"<div class='an-tools'>"+(extraBtn||"")+"<button type='button' class='sbtn' data-note-edit='"+field+"'>Modifier</button><button type='button' class='sbtn trash' data-note-del='"+field+"' title='Supprimer' aria-label='Supprimer'>🗑</button></div>":"")+"</div><div class='an-body'>"+md(n[field])+"</div></aside>":"";
-const noteBoxHtml=(n,force)=>((force||!UI.hideNotes)&&n&&(n.notes||n.traduction))?"<div class='agent-col'>"+oneNoteHtml(n,"notes","","Notes & propositions")+oneNoteHtml(n,"traduction","trad","Traduction")+"</div>":"";
+const oneNoteHtml=(n,field,cls,title,extraBtn)=>n&&n[field]?"<aside class='agent-note "+cls+"' data-notefield='"+field+"'><div class='an-head'><div class='an-ttl'>"+esc(title)+"</div>"+(canWrite?"<div class='an-tools'>"+(extraBtn||"")+"<button type='button' class='sbtn' data-note-edit='"+field+"'>"+esc(T("edit"))+"</button><button type='button' class='sbtn trash' data-note-del='"+field+"' title='"+esc(T("del"))+"' aria-label='"+esc(T("del"))+"'>🗑</button></div>":"")+"</div><div class='an-body'>"+md(n[field])+"</div></aside>":"";
+const noteBoxHtml=(n,force)=>((force||!UI.hideNotes)&&n&&(n.notes||n.traduction))?"<div class='agent-col'>"+oneNoteHtml(n,"notes","",T("notesProposals"))+oneNoteHtml(n,"traduction","trad",T("translation"))+"</div>":"";
 const draftBoxHtml=(a,n)=>{
   const f=activeDraftField(n);if(!f)return "";
   const both=!!(n.brouillon&&n.premium);
   const headLeft=both
-    ?"<div class='an-tabs'><button type='button' class='an-tab"+(f==="brouillon"?" on":"")+"' data-dtab='brouillon'>1 · Brouillon v1</button><button type='button' class='an-tab prem"+(f==="premium"?" on":"")+"' data-dtab='premium'>2 · ✦ Version Premium</button></div>"
-    :"<div class='an-ttl'>"+(f==="premium"?"✦ Version Premium (Pro)":"Brouillon v1")+"</div>";
+    ?"<div class='an-tabs'><button type='button' class='an-tab"+(f==="brouillon"?" on":"")+"' data-dtab='brouillon'>"+esc(T("tabDraft"))+"</button><button type='button' class='an-tab prem"+(f==="premium"?" on":"")+"' data-dtab='premium'>"+esc(T("tabPrem"))+"</button></div>"
+    :"<div class='an-ttl'>"+esc(f==="premium"?T("premProTitle"):T("draftV1"))+"</div>";
   const cls=f==="premium"?"premium":"draft";
-  const cmBtn=f==="premium"?"<button type='button' class='sbtn' data-cm-gen='"+esc(n.id)+"' title='Ajouter un commentaire général sur cette étape'>+ 💬</button>":"";
-  const toolsHtml=(cmBtn||canWrite)?"<div class='an-tools'>"+cmBtn+(canWrite?"<button type='button' class='sbtn' data-draft-apply='"+f+"' title='Remplacer mon histoire par cette version'>Adopter</button><button type='button' class='sbtn' data-note-edit='"+f+"'>Modifier</button><button type='button' class='sbtn trash' data-note-del='"+f+"' title='Supprimer' aria-label='Supprimer'>🗑</button>":"")+"</div>":"";
+  const cmBtn=f==="premium"?"<button type='button' class='sbtn' data-cm-gen='"+esc(n.id)+"' title='"+esc(T("addGenCmTitle"))+"'>+ 💬</button>":"";
+  const toolsHtml=(cmBtn||canWrite)?"<div class='an-tools'>"+cmBtn+(canWrite?"<button type='button' class='sbtn' data-draft-apply='"+f+"' title='"+esc(T("adoptTitle"))+"'>"+esc(T("adopt"))+"</button><button type='button' class='sbtn' data-note-edit='"+f+"'>"+esc(T("edit"))+"</button><button type='button' class='sbtn trash' data-note-del='"+f+"' title='"+esc(T("del"))+"' aria-label='"+esc(T("del"))+"'>🗑</button>":"")+"</div>":"";
   return "<div class='draft-col'><aside class='agent-note "+cls+"' data-notefield='"+f+"' data-act='"+esc(a.id)+"' data-node='"+esc(n.id)+"'><div class='an-head'>"+headLeft+toolsHtml+"</div><div class='an-body'>"+md(n[f])+"</div>"+(f==="premium"?nodeCommentsHtml(a,n):"")+"</aside></div>";
 };
 function bindSideNotes(root,a,ns,n){
@@ -608,8 +1113,8 @@ function bindSideNotes(root,a,ns,n){
       body.innerHTML="";
       const ta=document.createElement("textarea");ta.value=cur;body.appendChild(ta);
       const row=document.createElement("div");row.className="an-row";
-      const bSave=document.createElement("button");bSave.type="button";bSave.className="sbtn primary";bSave.textContent="Enregistrer";
-      const bCancel=document.createElement("button");bCancel.type="button";bCancel.className="sbtn";bCancel.textContent="Annuler";
+      const bSave=document.createElement("button");bSave.type="button";bSave.className="sbtn primary";bSave.textContent=T("save");
+      const bCancel=document.createElement("button");bCancel.type="button";bCancel.className="sbtn";bCancel.textContent=T("cancel");
       bSave.onclick=()=>{const n2=clone(liveNs(a,ns)),m=n2.find(x=>x.id===n.id),v=ta.value.trim();if(v)m[field]=v;else delete m[field];editing=false;saveAct(a,n2);render()};
       bCancel.onclick=()=>{editing=false;render()};
       row.appendChild(bSave);row.appendChild(bCancel);body.appendChild(row);ta.focus();
@@ -620,7 +1125,7 @@ function bindSideNotes(root,a,ns,n){
     btn.onclick=()=>{
       if(busy())return;
       if(btn.dataset.armed){clearTimeout(t);const field=btn.dataset.noteDel,n2=clone(liveNs(a,ns)),m=n2.find(x=>x.id===n.id);delete m[field];saveAct(a,n2);render();return}
-      btn.dataset.armed="1";btn.textContent="🗑 Confirmer ?";btn.classList.add("danger");
+      btn.dataset.armed="1";btn.textContent=T("delConfirm");btn.classList.add("danger");
       t=setTimeout(()=>{delete btn.dataset.armed;btn.textContent="🗑";btn.classList.remove("danger")},3500);
     };
   });
@@ -630,8 +1135,8 @@ function bindSideNotes(root,a,ns,n){
       if(busy())return;
       const field=btn.dataset.draftApply||"brouillon";
       if(btn.dataset.armed){clearTimeout(t);const n2=clone(liveNs(a,ns)),m=n2.find(x=>x.id===n.id);if(m&&m[field]){m.histoire=m[field];if(etatOf(m)==="idee")m.etat="encours";saveAct(a,n2);render()}return}
-      btn.dataset.armed="1";btn.textContent="Confirmer ?";btn.classList.add("primary");
-      t=setTimeout(()=>{delete btn.dataset.armed;btn.textContent="Adopter";btn.classList.remove("primary")},3500);
+      btn.dataset.armed="1";btn.textContent=T("confirm");btn.classList.add("primary");
+      t=setTimeout(()=>{delete btn.dataset.armed;btn.textContent=T("adopt");btn.classList.remove("primary")},3500);
     };
   });
 }
@@ -670,7 +1175,7 @@ function layoutCols(rows0,ns){const d=depths(ns),C={},par={};ns.forEach(n=>(n.su
   }
   return {C,NC}}
 function rowHtml(r,byId,full,L){const ord=L?r.slice().sort((a,b)=>L.C[a.id]-L.C[b.id]):r;const cs=L?ord.map(n=>L.C[n.id]):colsFor(ord),nc=L?L.NC:Math.max(3,ord.length);return "<div class='trow"+(ord.some(isSide)&&ord.some(n=>!isSide(n))?" mix":"")+"' style='grid-template-columns:repeat("+nc+",200px)'>"+ord.map((n,i)=>nodeHtml(n,byId,cs[i],full)).join("")+"</div>"}
-function nodeHtml(n,byId,col,full){const isEv=n.type==="envers";return "<button class='node "+n.type+(isSide(n)&&!isEv?" side":"")+"' style='grid-column:"+col+"' id='nd-"+esc(n.id)+"' data-id='"+esc(n.id)+"' aria-pressed='"+(UI.sel===n.id)+"' title='"+esc(n.texte)+"'><b>"+esc(n.titre)+"</b>"+(n.lieu&&BYID[n.lieu]?"<small>📍 "+esc(BYID[n.lieu].nom)+"</small>":"")+(isEv?"<small class='ev-lbl'>◈ Envers"+(n.depuis&&byId(n.depuis)?" · « "+esc(byId(n.depuis).titre)+" »":" · point de vue caché")+"</small>":(isSide(n)&&byId(n.depuis)?"<small>Facultative · dès « "+esc(byId(n.depuis).titre)+" »</small>":""))+etatBadge(n)+(UI.sums&&n.texte?"<span class='sum'>"+esc(n.texte)+"</span>":"")+(n.retour&&byId(n.retour)?"<small>Retente : « "+esc(byId(n.retour).titre)+" »</small>":"")+"</button>"}
+function nodeHtml(n,byId,col,full){const isEv=n.type==="envers";return "<button class='node "+n.type+(isSide(n)&&!isEv?" side":"")+"' style='grid-column:"+col+"' id='nd-"+esc(n.id)+"' data-id='"+esc(n.id)+"' aria-pressed='"+(UI.sel===n.id)+"' title='"+esc(n.texte)+"'><b>"+esc(n.titre)+"</b>"+(n.lieu&&BYID[n.lieu]?"<small>📍 "+esc(BYID[n.lieu].nom)+"</small>":"")+(isEv?"<small class='ev-lbl'>"+esc(T("enversShort"))+(n.depuis&&byId(n.depuis)?" · "+esc(T("quote")(byId(n.depuis).titre)):esc(T("enversSub")))+"</small>":(isSide(n)&&byId(n.depuis)?"<small>"+esc(T("optionalFrom")(byId(n.depuis).titre))+"</small>":""))+etatBadge(n)+(UI.sums&&n.texte?"<span class='sum'>"+esc(n.texte)+"</span>":"")+(n.retour&&byId(n.retour)?"<small>"+esc(T("retries")(byId(n.retour).titre))+"</small>":"")+"</button>"}
 function depths(ns){const d={};ns.forEach(n=>d[n.id]=0);for(let i=0;i<ns.length;i++){ns.forEach(n=>{if(isSide(n)&&d[n.depuis]!=null&&d[n.depuis]>d[n.id])d[n.id]=d[n.depuis]});ns.forEach(n=>(n.suivants||[]).forEach(s=>{if(d[s]!=null&&d[s]<d[n.id]+1&&d[n.id]<ns.length)d[s]=d[n.id]+1}))}return d}
 function ordered(ns){const d=depths(ns);return ns.map((n,i)=>[n,i]).sort((a,b)=>d[a[0].id]-d[b[0].id]||a[1]-b[1]).map(x=>x[0])}
 function saveAct(a,ns,statut){if(!db)return;const data={noeuds:ns,modifie:now(),statut:statut||a.statut};if(ACTDB[a.id]&&ACTDB[a.id].exporte)data.exporte=ACTDB[a.id].exporte;ACTDB[a.id]=data;rebuildStepMap();queueWrite("scenario/"+a.id,()=>db.doc("scenario/"+a.id).set(data))}
@@ -681,11 +1186,12 @@ function fullNodes(){const ns=[],actById={};let prevEnds=[];
     const starts=loc.filter(n=>!has.has(n.id)&&!isSide(n)).map(n=>n.id);for(const e of prevEnds)e.suivants=(e.suivants||[]).concat(starts);
     prevEnds=loc.filter(n=>!(n.suivants||[]).length&&!n.retour&&!isSide(n));loc.forEach(n=>{actById[n.id]=a;ns.push(n)})}
   return {ns,actById}}
+function legendHtml(){return "<div class='legend'><span><i style='background:var(--paper);border:1.5px solid var(--line)'></i>"+esc(T("legendScene"))+"</span><span><i style='background:var(--accent-soft);border:1.5px solid var(--accent)'></i>"+esc(T("legendChoice"))+"</span><span><i style='background:var(--ok-bg);border:1.5px solid var(--ok)'></i>"+esc(T("legendEnd"))+"</span><span><i style='background:var(--paper);border:1.5px dashed var(--muted)'></i>"+esc(T("legendSide"))+"</span><span><i style='background:var(--vio-bg);border:1.5px dashed var(--vio)'></i>"+esc(T("enversFull"))+"</span><span>"+esc(T("legendRetry"))+"</span><span>"+ETATS.map(e=>"<span class='etat "+e[0]+"'>"+esc(e[1])+"</span>").join(" ")+"</span></div>"}
 function renderFull(art){const {ns,actById}=fullNodes(),byId=id=>ns.find(n=>n.id===id);if(!byId(UI.sel))UI.sel=null;
-  art.innerHTML="<div class='kicker'>Tout le scénario</div><h1>L'arbre complet</h1><p class='lead'>Du prologue à l'épilogue, toutes les étapes du jeu à la suite, avec les choix du joueur et les deux fins.</p>"+
-   "<div class='tabs'><button class='sbtn' id='sums'>"+(UI.sums?"Masquer":"Afficher")+" les résumés</button></div>"+
-   "<div class='legend'><span><i style='background:var(--paper);border:1.5px solid var(--line)'></i>Scène</span><span><i style='background:var(--accent-soft);border:1.5px solid var(--accent)'></i>Choix du joueur</span><span><i style='background:var(--ok-bg);border:1.5px solid var(--ok)'></i>Fin de l'acte</span><span><i style='background:var(--paper);border:1.5px dashed var(--muted)'></i>Quête secondaire</span><span><i style='background:var(--vio-bg);border:1.5px dashed var(--vio)'></i>◈ Envers du vitrail (point de vue caché)</span><span>Pointillé : le joueur recommence</span><span>"+ETATS.map(e=>"<span class='etat "+e[0]+"'>"+e[1]+"</span>").join(" ")+"</span></div>"+
-   "<div class='actmain'><div class='treebox'><div class='tree' id='tree'></div></div><aside class='panel' id='panel'></aside></div><h2 class='sec'>Personnages</h2><div class='people' id='people'></div>";
+  art.innerHTML="<div class='kicker'>"+esc(T("fullKicker"))+"</div><h1>"+esc(T("fullTree"))+"</h1><p class='lead'>"+esc(T("fullLead"))+"</p>"+
+   "<div class='tabs'><button class='sbtn' id='sums'>"+esc(UI.sums?T("hideSums"):T("showSums"))+"</button></div>"+
+   legendHtml()+
+   "<div class='actmain'><div class='treebox'><div class='tree' id='tree'></div></div><aside class='panel' id='panel'></aside></div><h2 class='sec'>"+esc(T("characters"))+"</h2><div class='people' id='people'></div>";
   $("#sums").onclick=()=>{UI.sums=!UI.sums;render()};
   const d=depths(ns),rows=[];ns.forEach(n=>(rows[d[n.id]]=rows[d[n.id]]||[]).push(n));
   let h="<svg class='links' id='links'></svg>",last=null;const [RS,LY]=sideRows(rows.filter(Boolean),ns);
@@ -693,11 +1199,11 @@ function renderFull(art){const {ns,actById}=fullNodes(),byId=id=>ns.find(n=>n.id
   $("#tree").innerHTML=h;
   const drawFullPanel=()=>{
     const pn=$("#panel"),n=byId(UI.sel);
-    if(!n){pn.innerHTML="<h3>Détail</h3><p class='hint'>Clique une étape pour voir son résumé, le lieu et les personnages. Double-clique (ou clique une 2<sup>e</sup> fois) sur une bulle pour ouvrir directement son histoire.</p>";return}
+    if(!n){pn.innerHTML="<h3>"+esc(T("detail"))+"</h3><p class='hint'>"+T("fullDetailHint")+"</p>";return}
     const a=actById[n.id];
-    pn.innerHTML="<div class='kicker'>"+esc(a.kicker)+" · "+esc(typeLabel(n))+"</div><h3>"+esc(n.titre)+"</h3>"+etatBadge(n)+(n.texte?"<div class='k'>Résumé</div><p class='rs'>"+esc(n.texte)+"</p>":"")+(isSide(n)&&byId(n.depuis)?"<div class='k'>Peut commencer à partir de</div><button class='chip' data-go='"+esc(n.depuis)+"'>"+esc(byId(n.depuis).titre)+"</button>":"")+(chipsFor(n)?"<div class='k'>Lieu et personnages</div>"+chipsFor(n):"")+
-      ((n.suivants||[]).length?"<div class='k'>Mène à</div>"+n.suivants.map(s=>"<button class='chip' data-go='"+esc(s)+"'>"+esc((byId(s)||{}).titre)+"</button>").join(""):"")+
-      "<div class='btns'><button class='sbtn primary' id='openA'>Ouvrir dans l'acte</button><button class='sbtn' id='openH'>Voir l'histoire</button></div>";
+    pn.innerHTML="<div class='kicker'>"+esc(a.kicker)+" · "+esc(typeLabel(n))+"</div><h3>"+esc(n.titre)+"</h3>"+etatBadge(n)+(n.texte?"<div class='k'>"+esc(T("summary"))+"</div><p class='rs'>"+esc(n.texte)+"</p>":"")+(isSide(n)&&byId(n.depuis)?"<div class='k'>"+esc(T("canStartFrom"))+"</div><button class='chip' data-go='"+esc(n.depuis)+"'>"+esc(byId(n.depuis).titre)+"</button>":"")+(chipsFor(n)?"<div class='k'>"+esc(T("locAndChars"))+"</div>"+chipsFor(n):"")+
+      ((n.suivants||[]).length?"<div class='k'>"+esc(T("leadsTo"))+"</div>"+n.suivants.map(s=>"<button class='chip' data-go='"+esc(s)+"'>"+esc((byId(s)||{}).titre)+"</button>").join(""):"")+
+      "<div class='btns'><button class='sbtn primary' id='openA'>"+esc(T("openInAct"))+"</button><button class='sbtn' id='openH'>"+esc(T("viewStory"))+"</button></div>";
     linkify(pn.querySelector(".rs"),null);
     pn.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{selectFull(b.dataset.go,true)});
     $("#openA").onclick=()=>{UI.view="arbre";UI.act=a.id;UI.goto=n.id;location.hash=a.id};
@@ -717,8 +1223,8 @@ function renderFull(art){const {ns,actById}=fullNodes(),byId=id=>ns.find(n=>n.id
   drawFullPanel();
   const people=ALL.filter(f=>f.cat==="personnages"||(f.cat==="groupes"&&ns.some(n=>(n.personnages||[]).includes(f.id))));
   $("#people").innerHTML=people.map(f=>{const where=ns.filter(n=>(n.personnages||[]).includes(f.id));
-    return "<div class='person'><h3><a href='#"+f.id+"'>"+esc(f.nom)+"</a> <span class='pill p-"+f.statut+"'>"+STATUTS[f.statut]+"</span></h3><p>"+esc(f.resume||"")+"</p>"+(f.infos&&f.infos["Qui l'écrit"]?"<p class='hint'>À écrire par "+esc(f.infos["Qui l'écrit"])+".</p>":"")+
-      (where.length?"<div class='k'>Apparaît dans</div>"+where.map(n=>"<button class='chip' data-go='"+esc(n.id)+"'>"+esc(n.titre)+"</button>").join(""):"")+"</div>"}).join("");
+    return "<div class='person'><h3><a href='#"+f.id+"'>"+esc(f.nom)+"</a> <span class='pill p-"+f.statut+"'>"+esc(STATUTS[f.statut]||f.statut)+"</span></h3><p>"+esc(f.resume||"")+"</p>"+(f.infos&&f.infos["Qui l'écrit"]?"<p class='hint'>"+esc(T("writtenBy")(f.infos["Qui l'écrit"]))+"</p>":"")+
+      (where.length?"<div class='k'>"+esc(T("appearsIn"))+"</div>"+where.map(n=>"<button class='chip' data-go='"+esc(n.id)+"'>"+esc(n.titre)+"</button>").join(""):"")+"</div>"}).join("");
   $("#people").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>selectFull(b.dataset.go,true));
   art.insertAdjacentHTML("beforeend",pager("arbre-complet"));
   requestAnimationFrame(()=>drawLinks(ns,true));
@@ -727,21 +1233,20 @@ function renderActe(art,a){
   const ns=a.noeuds,byId=id=>ns.find(n=>n.id===id);
   if(UI.act!==a.id){UI.act=a.id;if(!byId(UI.sel))UI.sel=null;UI.editNode=false;UI.editStory=null}
   const ecrit=ns.filter(n=>n.histoire).length;
-  let sync="";if(db){sync=!a.modifie?"<span class='sync ok'>À jour dans les sources</span>":(a.exporte&&a.exporte>=a.modifie)?"<span class='sync ok'>Repris dans les sources</span>":"<span class='sync todo'>Modifié ici, pas encore recopié : dis « recopie » à Claude</span>"}
+  let sync="";if(db){sync=!a.modifie?"<span class='sync ok'>"+esc(T("syncOk"))+"</span>":(a.exporte&&a.exporte>=a.modifie)?"<span class='sync ok'>"+esc(T("syncCopied"))+"</span>":"<span class='sync todo'>"+esc(T("syncTodo"))+"</span>"}
   art.innerHTML="<div class='kicker'>"+esc(a.kicker)+"</div><h1>"+esc(a.titre)+"</h1><p class='lead'>"+esc(a.resume)+"</p>"+
-   "<div class='sub'>"+(canWrite?"<select class='sbtn pill p-"+a.statut+"' id='actStat' aria-label='Statut de l\u0027acte'>"+ACT_ST.map(([v,l])=>"<option value='"+v+"'"+(a.statut===v?" selected":"")+">"+l+"</option>").join("")+"</select>":"<span class='pill p-"+a.statut+"'>"+(ACT_ST.find(x=>x[0]===a.statut)||[0,STATUTS[a.statut]])[1]+"</span>")+" · "+ns.length+" étapes · "+ecrit+" récit"+(ecrit>1?"s":"")+" écrit"+(ecrit>1?"s":"")+"</div>"+
-   "<div class='tabs'><button class='tab' data-v='arbre' aria-selected='"+(UI.view==="arbre")+"'>Arbre</button><button class='tab' data-v='recit' aria-selected='"+(UI.view==="recit")+"'>Histoire</button>"+
-   (UI.view==="arbre"?"<button class='sbtn' id='sums'>"+(UI.sums?"Masquer":"Afficher")+" les résumés</button>":"")+
-   "<a class='sbtn' href='#arbre-complet' style='text-decoration:none'>Voir l'arbre complet</a>"+(canWrite?"<button class='sbtn' id='addN'>Ajouter une étape</button>":"")+(canWrite&&a.modifie?"<button class='sbtn' id='resetA'>Revenir à la version d'origine</button>":"")+sync+"</div><div class='err' id='aerr'></div>";
+   "<div class='sub'>"+(canWrite?"<select class='sbtn pill p-"+a.statut+"' id='actStat' aria-label='"+esc(T("actStatAria"))+"'>"+ACT_ST.map(([v,l])=>"<option value='"+v+"'"+(a.statut===v?" selected":"")+">"+esc(l)+"</option>").join("")+"</select>":"<span class='pill p-"+a.statut+"'>"+esc((ACT_ST.find(x=>x[0]===a.statut)||[0,STATUTS[a.statut]||a.statut])[1])+"</span>")+" · "+esc(T("actCounts")(ns.length,ecrit))+"</div>"+
+   "<div class='tabs'><button class='tab' data-v='arbre' aria-selected='"+(UI.view==="arbre")+"'>"+esc(T("tabTree"))+"</button><button class='tab' data-v='recit' aria-selected='"+(UI.view==="recit")+"'>"+esc(T("tabStory"))+"</button>"+
+   (UI.view==="arbre"?"<button class='sbtn' id='sums'>"+esc(UI.sums?T("hideSums"):T("showSums"))+"</button>":"")+
+   "<a class='sbtn' href='#arbre-complet' style='text-decoration:none'>"+esc(T("seeFullTree"))+"</a>"+(canWrite?"<button class='sbtn' id='addN'>"+esc(T("addStep"))+"</button>":"")+(canWrite&&a.modifie?"<button class='sbtn' id='resetA'>"+esc(T("revertVersion"))+"</button>":"")+sync+"</div><div class='err' id='aerr'></div>";
   linkify(art.querySelector(".lead"),null);
   art.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{UI.view=b.dataset.v;render()});
   if($("#sums"))$("#sums").onclick=()=>{UI.sums=!UI.sums;render()};
   if($("#actStat"))$("#actStat").onchange=e=>{saveAct(a,ns,e.target.value);render()};
-  if($("#addN"))$("#addN").onclick=()=>{const n2=clone(ns),id="x"+Date.now().toString(36),from=n2.find(x=>x.id===UI.sel);const nn={id,type:"scene",etat:"idee",titre:"Nouvelle étape",texte:"",lieu:"",personnages:[],suivants:[]};if(from)from.suivants=(from.suivants||[]).concat(id);n2.push(nn);UI.sel=id;UI.view="arbre";saveAct(a,n2);UI.editNode=true;forceRender()};
-  if($("#resetA"))$("#resetA").onclick=async()=>{try{await db.doc("scenario/"+a.id).delete();delete ACTDB[a.id];UI.sel=null;render()}catch(e){$("#aerr").textContent="Retour impossible ("+(e&&e.code||"erreur")+")."}};
+  if($("#addN"))$("#addN").onclick=()=>{const n2=clone(ns),id="x"+Date.now().toString(36),from=n2.find(x=>x.id===UI.sel);const nn={id,type:"scene",etat:"idee",titre:T("newStepTitle"),texte:"",lieu:"",personnages:[],suivants:[]};if(from)from.suivants=(from.suivants||[]).concat(id);n2.push(nn);UI.sel=id;UI.view="arbre";saveAct(a,n2);UI.editNode=true;forceRender()};
+  if($("#resetA"))$("#resetA").onclick=async()=>{try{await db.doc("scenario/"+a.id).delete();delete ACTDB[a.id];UI.sel=null;render()}catch(e){$("#aerr").textContent=T("revertErr")(e&&e.code)}};
   if(UI.view==="arbre"){
-    art.insertAdjacentHTML("beforeend","<div class='legend'><span><i style='background:var(--paper);border:1.5px solid var(--line)'></i>Scène</span><span><i style='background:var(--accent-soft);border:1.5px solid var(--accent)'></i>Choix du joueur</span><span><i style='background:var(--ok-bg);border:1.5px solid var(--ok)'></i>Fin de l'acte</span><span><i style='background:var(--paper);border:1.5px dashed var(--muted)'></i>Quête secondaire</span><span><i style='background:var(--vio-bg);border:1.5px dashed var(--vio)'></i>◈ Envers du vitrail (point de vue caché)</span><span>Pointillé : le joueur recommence</span><span>"+ETATS.map(e=>"<span class='etat "+e[0]+"'>"+e[1]+"</span>").join(" ")+"</span></div>"+
-      "<div class='actmain'><div class='treebox'><div class='tree' id='tree'></div></div><aside class='panel' id='panel'></aside></div>");
+    art.insertAdjacentHTML("beforeend",legendHtml()+"<div class='actmain'><div class='treebox'><div class='tree' id='tree'></div></div><aside class='panel' id='panel'></aside></div>");
     const d=depths(ns),rows=[];ns.forEach(n=>(rows[d[n.id]]=rows[d[n.id]]||[]).push(n));
     const [RS,LY]=sideRows(rows.filter(Boolean),ns);$("#tree").innerHTML="<svg class='links' id='links'></svg>"+RS.map(r=>rowHtml(r,byId,false,LY)).join("");
     $("#tree").querySelectorAll(".node").forEach(b=>b.onclick=()=>{
@@ -758,34 +1263,34 @@ function renderActe(art,a){
 }
 function forceRender(){const e=editing,n=UI.editNode,s=UI.editStory;editing=false;UI.editNode=false;UI.editStory=null;render();UI.editNode=n;UI.editStory=s;editing=e;if(n){const a=actOf(UI.act);renderPanel(a,a.noeuds)}if(s!==null)render2()}
 function render2(){const keep=UI.editStory;UI.editStory=null;render();UI.editStory=keep;const a=actOf(UI.act);const art=$("#art");const old=art.querySelector("#recit");if(old){const nb=document.createElement("div");old.replaceWith(nb);renderRecitInto(nb,a,a.noeuds)}}
-function insertStep(a,ns,from,to){const n2=clone(ns),id="x"+Date.now().toString(36),f=n2.find(x=>x.id===from);const nn={id,type:"scene",etat:"idee",titre:"Nouvelle étape",texte:"",lieu:f&&f.lieu||"",personnages:[],suivants:to?[to]:[]};
+function insertStep(a,ns,from,to){const n2=clone(ns),id="x"+Date.now().toString(36),f=n2.find(x=>x.id===from);const nn={id,type:"scene",etat:"idee",titre:T("newStepTitle"),texte:"",lieu:f&&f.lieu||"",personnages:[],suivants:to?[to]:[]};
   if(f)f.suivants=to?f.suivants.map(x=>x===to?id:x):(f.suivants||[]).concat(id);n2.push(nn);UI.sel=id;saveAct(a,n2);UI.editNode=true;forceRender()}
-function plus(x,y,attrs,label){return "<g class='plus' tabindex='0' role='button' aria-label='"+label+"' "+attrs+"><title>"+label+"</title><circle class='hit' cx='"+x+"' cy='"+y+"' r='20'/><circle cx='"+x+"' cy='"+y+"' r='11'/><text x='"+x+"' y='"+y+"'>+</text></g>"}
+function plus(x,y,attrs,label){return "<g class='plus' tabindex='0' role='button' aria-label='"+esc(label)+"' "+attrs+"><title>"+esc(label)+"</title><circle class='hit' cx='"+x+"' cy='"+y+"' r='20'/><circle cx='"+x+"' cy='"+y+"' r='11'/><text x='"+x+"' y='"+y+"'>+</text></g>"}
 function drawLinks(ns,noPlus){const W=canWrite&&!noPlus;const tree=$("#tree"),svg=$("#links");if(!svg)return;const t=tree.getBoundingClientRect(),P=[];
   const pt=(el,bot)=>{const r=el.getBoundingClientRect();return[r.left-t.left+r.width/2,(bot?r.bottom:r.top)-t.top]};
   const nd=id=>document.getElementById("nd-"+id);
   const byIdMap=Object.fromEntries(ns.map(x=>[x.id,x]));
   for(const n of ns){const fr=nd(n.id);if(!fr)continue;
     for(const s of n.suivants||[]){const to=nd(s);if(!to)continue;const[x1,y1]=pt(fr,1),[x2,y2]=pt(to,0),G=40,sk=y2-y1>G*2.5,yb=sk?y2-G:y1,m=(yb+y2)/2;const evCls=(n.type==="envers"||(byIdMap[s]&&byIdMap[s].type==="envers"))?" class='envers-link'":"";
-      P.push("<path"+evCls+" d='M"+x1+" "+y1+(sk?" L"+x1+" "+yb:"")+" C"+x1+" "+m+" "+x2+" "+m+" "+x2+" "+y2+"'/>");if(W)P.push(plus(sk?x1:(x1+x2)/2,sk?(y1+yb)/2:m,"data-from='"+esc(n.id)+"' data-to='"+esc(s)+"'","Insérer une étape ici"))}
-    if(W&&!(n.suivants||[]).length&&!n.retour){const[bx,by]=pt(fr,1);P.push(plus(bx,by+18,"data-from='"+esc(n.id)+"'","Ajouter une étape après celle-ci"))}
+      P.push("<path"+evCls+" d='M"+x1+" "+y1+(sk?" L"+x1+" "+yb:"")+" C"+x1+" "+m+" "+x2+" "+m+" "+x2+" "+y2+"'/>");if(W)P.push(plus(sk?x1:(x1+x2)/2,sk?(y1+yb)/2:m,"data-from='"+esc(n.id)+"' data-to='"+esc(s)+"'",T("insertStepHere")))}
+    if(W&&!(n.suivants||[]).length&&!n.retour){const[bx,by]=pt(fr,1);P.push(plus(bx,by+18,"data-from='"+esc(n.id)+"'",T("addStepAfter")))}
     if(n.retour&&nd(n.retour)){const A=fr.getBoundingClientRect(),B=nd(n.retour).getBoundingClientRect(),x1=A.right-t.left,y1=A.top-t.top+A.height/2,x2=B.right-t.left,y2=B.top-t.top+B.height/2,o=Math.max(x1,x2)+28;P.push("<path class='back' d='M"+x1+" "+y1+" C"+o+" "+y1+" "+o+" "+y2+" "+x2+" "+y2+"'/>")}}
   svg.innerHTML=P.join("")}
 addEventListener("resize",()=>{if(!$("#links"))return;if(location.hash==="#arbre-complet"){drawLinks(fullNodes().ns,true);return}const a=UI.act&&actOf(UI.act);if(a)drawLinks(a.noeuds)});
 function renderPanel(a,ns){const pn=$("#panel");if(!pn)return;const byId=id=>ns.find(n=>n.id===id),n=byId(UI.sel);
-  if(!n){pn.innerHTML="<h3>Détail</h3><p class='hint'>Clique une étape de l'arbre pour voir son résumé, le lieu, les personnages et ce qu'elle entraîne. Double-clique (ou clique une 2<sup>e</sup> fois) sur une bulle pour ouvrir directement son histoire."+(canWrite?" Passe sur un trait pour insérer une étape (+).":"")+"</p>";return}
+  if(!n){pn.innerHTML="<h3>"+esc(T("detail"))+"</h3><p class='hint'>"+T("actDetailHint")+(canWrite?esc(T("actDetailWriteTip")):"")+"</p>";return}
   if(UI.editNode){renderNodeForm(pn,a,ns,n);return}
   const from=ns.filter(x=>(x.suivants||[]).includes(n.id));
   pn.innerHTML="<div class='kicker'>"+esc(typeLabel(n))+"</div><h3>"+esc(n.titre)+"</h3>"+etatBadge(n)+
-    (n.texte?"<div class='k'>Résumé</div><p class='rs'>"+esc(n.texte)+"</p>":"")+
-    (chipsFor(n)?"<div class='k'>Lieu et personnages</div>"+chipsFor(n):"")+
-    (n.prerequis&&n.prerequis.length?"<div class='k'>Prérequis</div>"+n.prerequis.map(p=>"<span class='chip'>"+esc(p)+"</span>").join(""):"")+
-    (isSide(n)&&byId(n.depuis)?"<div class='k'>Peut commencer à partir de</div><button class='chip' data-go='"+esc(n.depuis)+"'>"+esc(byId(n.depuis).titre)+"</button>":"")+
-    (from.length?"<div class='k'>Venu de</div>"+from.map(x=>"<button class='chip' data-go='"+esc(x.id)+"'>"+esc(x.titre)+"</button>").join(""):"")+
-    ((n.suivants||[]).length?"<div class='k'>Mène à</div>"+n.suivants.map(s=>"<button class='chip' data-go='"+esc(s)+"'>"+esc((byId(s)||{}).titre)+"</button>").join(""):"")+
-    (n.retour&&byId(n.retour)?"<div class='k'>Le joueur recommence à</div><button class='chip' data-go='"+esc(n.retour)+"'>"+esc(byId(n.retour).titre)+"</button>":"")+
+    (n.texte?"<div class='k'>"+esc(T("summary"))+"</div><p class='rs'>"+esc(n.texte)+"</p>":"")+
+    (chipsFor(n)?"<div class='k'>"+esc(T("locAndChars"))+"</div>"+chipsFor(n):"")+
+    (n.prerequis&&n.prerequis.length?"<div class='k'>"+esc(T("prereqs"))+"</div>"+n.prerequis.map(p=>"<span class='chip'>"+esc(p)+"</span>").join(""):"")+
+    (isSide(n)&&byId(n.depuis)?"<div class='k'>"+esc(T("canStartFrom"))+"</div><button class='chip' data-go='"+esc(n.depuis)+"'>"+esc(byId(n.depuis).titre)+"</button>":"")+
+    (from.length?"<div class='k'>"+esc(T("comesFrom"))+"</div>"+from.map(x=>"<button class='chip' data-go='"+esc(x.id)+"'>"+esc(x.titre)+"</button>").join(""):"")+
+    ((n.suivants||[]).length?"<div class='k'>"+esc(T("leadsTo"))+"</div>"+n.suivants.map(s=>"<button class='chip' data-go='"+esc(s)+"'>"+esc((byId(s)||{}).titre)+"</button>").join(""):"")+
+    (n.retour&&byId(n.retour)?"<div class='k'>"+esc(T("retriesAt"))+"</div><button class='chip' data-go='"+esc(n.retour)+"'>"+esc(byId(n.retour).titre)+"</button>":"")+
     noteBoxHtml(n)+
-    "<div class='btns'>"+(canWrite?"<button class='sbtn primary' id='editN'>Modifier l'étape</button>":"")+"<button class='sbtn' id='toR'>"+(n.histoire?"Voir dans l'histoire":"Écrire l'histoire")+"</button></div>";
+    "<div class='btns'>"+(canWrite?"<button class='sbtn primary' id='editN'>"+esc(T("editStep"))+"</button>":"")+"<button class='sbtn' id='toR'>"+esc(n.histoire?T("seeInStory"):T("writeStory"))+"</button></div>";
   linkify(pn.querySelector(".rs"),null);
   pn.querySelectorAll(".an-body").forEach(el=>linkify(el,null));
   bindSideNotes(pn,a,ns,n);
@@ -800,24 +1305,24 @@ function renderPanel(a,ns){const pn=$("#panel");if(!pn)return;const byId=id=>ns.
 }
 function renderNodeForm(pn,a,ns,n){const others=ns.filter(x=>x.id!==n.id);
   const persos=ALL.filter(f=>f.cat==="personnages"||f.cat==="groupes"),lieux=ALL.filter(f=>f.cat==="lieux");
-  const chk=(name,items,sel,lab)=>"<div class='checks'>"+(items.map(x=>"<label><input type='checkbox' name='"+name+"' value='"+esc(x.id)+"'"+(sel.includes(x.id)?" checked":"")+">"+esc(lab(x))+"</label>").join("")||"<span class='hint'>Aucune</span>")+"</div>";
-  pn.innerHTML="<form class='form' id='nf'><h3>Modifier l'étape</h3>"+
-   "<label for='f-t'>Titre</label><input id='f-t' value='"+esc(n.titre)+"' required>"+
-   "<label for='f-r'>Résumé</label><textarea id='f-r'>"+esc(n.texte||"")+"</textarea>"+
-   "<label for='f-e'>État</label><select id='f-e'>"+ETATS.map(([v,l])=>"<option value='"+v+"'"+(etatOf(n)===v?" selected":"")+">"+l+"</option>").join("")+"</select>"+
-   "<label for='f-y'>Sorte d'étape</label><select id='f-y'>"+TYPES.map(([v,l])=>"<option value='"+v+"'"+(n.type===v?" selected":"")+">"+l+"</option>").join("")+"</select>"+
-   "<label for='f-l'>Lieu</label><select id='f-l'><option value=''>Aucun</option>"+lieux.map(f=>"<option value='"+esc(f.id)+"'"+(n.lieu===f.id?" selected":"")+">"+esc(f.nom)+"</option>").join("")+"</select>"+
-   "<label>Personnages</label>"+chk("pers",persos,n.personnages||[],f=>f.nom)+
-   "<label>Mène à</label>"+chk("suiv",others,n.suivants||[],x=>x.titre)+
-   "<label for='f-b'>Le joueur recommence à</label><select id='f-b'><option value=''>Nulle part</option>"+others.map(x=>"<option value='"+esc(x.id)+"'"+(n.retour===x.id?" selected":"")+">"+esc(x.titre)+"</option>").join("")+"</select>"+
-   "<label for='f-s'>Quête à part : peut commencer à partir de</label><select id='f-s'><option value=''>Non, elle est dans le fil de l'histoire</option>"+others.map(x=>"<option value='"+esc(x.id)+"'"+(n.depuis===x.id?" selected":"")+">"+esc(x.titre)+"</option>").join("")+"</select>"+
-   "<label for='f-p'>Prérequis (un par ligne)</label><textarea id='f-p' style='min-height:50px'>"+esc((n.prerequis||[]).join("\n"))+"</textarea>"+
-   "<div class='btns'><button class='sbtn primary' type='submit'>Enregistrer</button><button class='sbtn' type='button' id='f-c'>Annuler</button><button class='sbtn danger' type='button' id='f-d'>Supprimer l'étape</button></div></form>";
+  const chk=(name,items,sel,lab)=>"<div class='checks'>"+(items.map(x=>"<label><input type='checkbox' name='"+name+"' value='"+esc(x.id)+"'"+(sel.includes(x.id)?" checked":"")+">"+esc(lab(x))+"</label>").join("")||"<span class='hint'>"+esc(T("noneF"))+"</span>")+"</div>";
+  pn.innerHTML="<form class='form' id='nf'><h3>"+esc(T("editStep"))+"</h3>"+
+   "<label for='f-t'>"+esc(T("fieldTitle"))+"</label><input id='f-t' value='"+esc(n.titre)+"' required>"+
+   "<label for='f-r'>"+esc(T("summary"))+"</label><textarea id='f-r'>"+esc(n.texte||"")+"</textarea>"+
+   "<label for='f-e'>"+esc(T("fieldState"))+"</label><select id='f-e'>"+ETATS.map(([v,l])=>"<option value='"+v+"'"+(etatOf(n)===v?" selected":"")+">"+esc(l)+"</option>").join("")+"</select>"+
+   "<label for='f-y'>"+esc(T("fieldType"))+"</label><select id='f-y'>"+TYPES.map(([v,l])=>"<option value='"+v+"'"+(n.type===v?" selected":"")+">"+esc(l)+"</option>").join("")+"</select>"+
+   "<label for='f-l'>"+esc(T("fieldLoc"))+"</label><select id='f-l'><option value=''>"+esc(T("noneM"))+"</option>"+lieux.map(f=>"<option value='"+esc(f.id)+"'"+(n.lieu===f.id?" selected":"")+">"+esc(f.nom)+"</option>").join("")+"</select>"+
+   "<label>"+esc(T("characters"))+"</label>"+chk("pers",persos,n.personnages||[],f=>f.nom)+
+   "<label>"+esc(T("leadsTo"))+"</label>"+chk("suiv",others,n.suivants||[],x=>x.titre)+
+   "<label for='f-b'>"+esc(T("retriesAt"))+"</label><select id='f-b'><option value=''>"+esc(T("nowhere"))+"</option>"+others.map(x=>"<option value='"+esc(x.id)+"'"+(n.retour===x.id?" selected":"")+">"+esc(x.titre)+"</option>").join("")+"</select>"+
+   "<label for='f-s'>"+esc(T("sideQuestFrom"))+"</label><select id='f-s'><option value=''>"+esc(T("inMainFlow"))+"</option>"+others.map(x=>"<option value='"+esc(x.id)+"'"+(n.depuis===x.id?" selected":"")+">"+esc(x.titre)+"</option>").join("")+"</select>"+
+   "<label for='f-p'>"+esc(T("prereqHint"))+"</label><textarea id='f-p' style='min-height:50px'>"+esc((n.prerequis||[]).join("\n"))+"</textarea>"+
+   "<div class='btns'><button class='sbtn primary' type='submit'>"+esc(T("save"))+"</button><button class='sbtn' type='button' id='f-c'>"+esc(T("cancel"))+"</button><button class='sbtn danger' type='button' id='f-d'>"+esc(T("deleteStep"))+"</button></div></form>";
   const vals=nm=>[...pn.querySelectorAll("input[name='"+nm+"']:checked")].map(i=>i.value);
   $("#f-c").onclick=()=>{UI.editNode=false;render()};
   $("#f-d").onclick=()=>{const n2=clone(ns).filter(x=>x.id!==n.id);n2.forEach(x=>{x.suivants=(x.suivants||[]).filter(s=>s!==n.id);if(x.retour===n.id)delete x.retour});UI.sel=null;UI.editNode=false;saveAct(a,n2);render()};
   $("#nf").onsubmit=e=>{e.preventDefault();const n2=clone(liveNs(a,ns)),m=n2.find(x=>x.id===n.id);
-    m.titre=$("#f-t").value.trim()||"Sans titre";m.texte=$("#f-r").value.trim();m.etat=$("#f-e").value;m.type=$("#f-y").value;m.lieu=$("#f-l").value;
+    m.titre=$("#f-t").value.trim()||T("untitled");m.texte=$("#f-r").value.trim();m.etat=$("#f-e").value;m.type=$("#f-y").value;m.lieu=$("#f-l").value;
     m.personnages=vals("pers");m.suivants=vals("suiv");const r=$("#f-b").value;if(r)m.retour=r;else delete m.retour;const sd=$("#f-s").value;if(sd)m.depuis=sd;else delete m.depuis;
     const pre=$("#f-p").value.split("\n").map(x=>x.trim()).filter(Boolean);if(pre.length)m.prerequis=pre;else delete m.prerequis;
     UI.editNode=false;saveAct(a,n2);render()};
@@ -830,15 +1335,15 @@ function renderRecitInto(box,a,ns){box.id="recit";
   const actRevs=ns.flatMap(x=>(x.revisions||[]).filter(r=>r&&r.id&&!REV_ACK[r.id]));
   let bar="<div class='recit-bar'>";
   if(anyPrem&&anyBr){
-    bar+="<span class='rb-lbl'>Colonne droite :</span>"+
-      "<button type='button' class='sbtn"+(UI.draftPref==="premium"?" prem-on":"")+"' id='rb-prem'>2 · ✦ Tous sur Premium</button>"+
-      "<button type='button' class='sbtn"+(UI.draftPref==="brouillon"?" on":"")+"' id='rb-br'>1 · Tous sur Brouillon v1</button>";
+    bar+="<span class='rb-lbl'>"+esc(T("rightCol"))+"</span>"+
+      "<button type='button' class='sbtn"+(UI.draftPref==="premium"?" prem-on":"")+"' id='rb-prem'>"+esc(T("allPrem"))+"</button>"+
+      "<button type='button' class='sbtn"+(UI.draftPref==="brouillon"?" on":"")+"' id='rb-br'>"+esc(T("allDraft"))+"</button>";
   }
-  bar+="<span class='rb-tip'>💡 Sélectionne n'importe quel texte dans la <strong>✦ Version Premium</strong> (ou clique 💬 au bord d'un paragraphe) pour ajouter un commentaire.</span>"+
-    (actRevs.length?"<button type='button' class='sbtn"+(revShowAll?" rev-on":"")+"' id='rb-rev'>↺ "+(revShowAll?"Masquer Avant/Après":"Voir Avant / Après")+" ("+actRevs.length+")</button><button type='button' class='sbtn' id='rb-rev-ack' title='Valider toutes les modifications de cet acte et retirer le surlignage vert'>✓ Valider modifs</button>":"")+
-    "<button type='button' class='sbtn' id='rb-cms'>💬 Commentaires de cet acte ("+actCmCount+")</button>"+
+  bar+="<span class='rb-tip'>"+T("recitTip")+"</span>"+
+    (actRevs.length?"<button type='button' class='sbtn"+(revShowAll?" rev-on":"")+"' id='rb-rev'>↺ "+esc(revShowAll?T("hideBeforeAfter"):T("showBeforeAfter"))+" ("+actRevs.length+")</button><button type='button' class='sbtn' id='rb-rev-ack' title='"+esc(T("approveEditsTitle"))+"'>"+esc(T("approveEdits"))+"</button>":"")+
+    "<button type='button' class='sbtn' id='rb-cms'>"+esc(T("actCommentsBtn")(actCmCount))+"</button>"+
     "</div>";
-  box.innerHTML="<p class='hint' style='margin-bottom:10px'>Chaque bloc est une étape dans l'ordre du récit : ta version actuelle à gauche, la ✦ Version Premium à droite (notes violettes masquées pour une lecture directe).</p>"+bar;
+  box.innerHTML="<p class='hint' style='margin-bottom:10px'>"+esc(T("recitHint"))+"</p>"+bar;
   if($("#rb-prem"))$("#rb-prem").onclick=()=>{if(busy())return;UI.draftPref="premium";for(const x of ns)delete DRAFT_TAB[x.id];render()};
   if($("#rb-br"))$("#rb-br").onclick=()=>{if(busy())return;UI.draftPref="brouillon";for(const x of ns)delete DRAFT_TAB[x.id];render()};
   if($("#rb-rev"))$("#rb-rev").onclick=()=>{revShowAll=!revShowAll;actRevs.forEach(r=>{if(revShowAll)REV_OPEN.add(r.id);else REV_OPEN.delete(r.id)});rerenderKeepScroll()};
@@ -849,11 +1354,11 @@ function renderRecitInto(box,a,ns){box.id="recit";
     const hasSide=!UI.hideNotes&&!!(n.notes||n.traduction),hasDraft=!!activeDraftField(n);
     const gridCls=hasDraft?(hasSide?"recit-grid has-draft":"recit-grid draft-only"):"recit-grid";
     const cc=cmCountFor(n.id,true),rc=revCountFor(n);
-    c.innerHTML="<div class='head'><h3>"+esc(n.titre)+"</h3><div>"+(canWrite?"<select class='sbtn' data-etat='"+esc(n.id)+"' aria-label='État'>"+ETATS.map(([v,l])=>"<option value='"+v+"'"+(etatOf(n)===v?" selected":"")+">"+l+"</option>").join("")+"</select>"+(!UI.hideNotes&&n.notes?"<span class='etat propo'>Propositions</span>":"")+(n.premium?"<span class='etat prem'>✦ Premium</span>":(n.brouillon?"<span class='etat draft'>Brouillon v1</span>":""))+(!UI.hideNotes&&n.traduction?"<span class='etat trad'>Traduction</span>":"")+(rc?"<span class='etat trad' style='margin-left:8px'>✨ "+rc+" modif"+(rc>1?"s":"")+"</span>":"")+(cc?"<span class='etat relire' style='margin-left:8px'>💬 "+cc+"</span>":""):etatBadge(n))+"</div></div>"+
-      "<p class='meta'>"+esc(typeLabel(n))+" · "+(from.length?"Venu de : "+esc(from.join(" ; ")):isSide(n)&&ns.some(x=>x.id===n.depuis)?"Facultative, peut commencer à partir de : "+esc(ns.find(x=>x.id===n.depuis).titre):"Début de l'acte")+(nx.length?" · Mène à : "+esc(nx.join(" ; ")):"")+"</p>"+
+    c.innerHTML="<div class='head'><h3>"+esc(n.titre)+"</h3><div>"+(canWrite?"<select class='sbtn' data-etat='"+esc(n.id)+"' aria-label='"+esc(T("fieldState"))+"'>"+ETATS.map(([v,l])=>"<option value='"+v+"'"+(etatOf(n)===v?" selected":"")+">"+esc(l)+"</option>").join("")+"</select>"+(!UI.hideNotes&&n.notes?"<span class='etat propo'>"+esc(T("proposals"))+"</span>":"")+(n.premium?"<span class='etat prem'>✦ Premium</span>":(n.brouillon?"<span class='etat draft'>"+esc(T("draftV1"))+"</span>":""))+(!UI.hideNotes&&n.traduction?"<span class='etat trad'>"+esc(T("translation"))+"</span>":"")+(rc?"<span class='etat trad' style='margin-left:8px'>"+esc(T("modifCount")(rc))+"</span>":"")+(cc?"<span class='etat relire' style='margin-left:8px'>💬 "+cc+"</span>":""):etatBadge(n))+"</div></div>"+
+      "<p class='meta'>"+esc(typeLabel(n))+" · "+(from.length?esc(T("fromPrefix")+from.join(" ; ")):isSide(n)&&ns.some(x=>x.id===n.depuis)?esc(T("optFromPrefix")+ns.find(x=>x.id===n.depuis).titre):esc(T("actStart")))+(nx.length?esc(T("leadsToPrefix")+nx.join(" ; ")):"")+"</p>"+
       (chipsFor(n)?"<div style='margin-bottom:8px'>"+chipsFor(n)+"</div>":"")+
-      (n.texte?"<details"+(n.histoire?"":" open")+"><summary>Résumé</summary><p class='rs'>"+esc(n.texte)+"</p></details>":"")+
-      "<details class='hist'"+(HCLOSED.has(a.id+"/"+n.id)?"":" open")+"><summary>Histoire</summary>"+((hasSide||hasDraft)?"<div class='"+gridCls+"'><div class='story'></div>"+noteBoxHtml(n)+draftBoxHtml(a,n)+"</div>":"<div class='story'></div>")+"</details><div class='btns'><button class='sbtn' data-tree='1'>Voir dans l'arbre</button></div>";
+      (n.texte?"<details"+(n.histoire?"":" open")+"><summary>"+esc(T("summary"))+"</summary><p class='rs'>"+esc(n.texte)+"</p></details>":"")+
+      "<details class='hist'"+(HCLOSED.has(a.id+"/"+n.id)?"":" open")+"><summary>"+esc(T("tabStory"))+"</summary>"+((hasSide||hasDraft)?"<div class='"+gridCls+"'><div class='story'></div>"+noteBoxHtml(n)+draftBoxHtml(a,n)+"</div>":"<div class='story'></div>")+"</details><div class='btns'><button class='sbtn' data-tree='1'>"+esc(T("seeInTree"))+"</button></div>";
     box.appendChild(c);linkify(c.querySelector(".rs"),null);
     c.querySelectorAll(".an-body").forEach(el=>linkify(el,null));
     renderStoryCases(c.querySelector(".story"),a,ns,n);
@@ -864,27 +1369,27 @@ function renderRecitInto(box,a,ns){box.id="recit";
     if(q("[data-etat]"))q("[data-etat]").onchange=e=>{if(busy())return;const n2=clone(liveNs(a,ns));n2.find(x=>x.id===n.id).etat=e.target.value;saveAct(a,n2);render()};
     q("[data-tree]").onclick=()=>{if(busy())return;UI.sel=n.id;UI.view="arbre";UI.goto=n.id;render()};
   }}
-function trashBtn(onConfirm){const b=document.createElement("button");b.className="sbtn trash";b.textContent="🗑";b.title="Supprimer la case";b.setAttribute("aria-label","Supprimer la case");b.disabled=!canWrite;
-  let t=null;b.onclick=()=>{if(b.dataset.armed){clearTimeout(t);onConfirm();return}b.dataset.armed="1";b.textContent="🗑 Confirmer ?";b.classList.add("danger");t=setTimeout(()=>{delete b.dataset.armed;b.textContent="🗑";b.classList.remove("danger")},3500)};return b}
+function trashBtn(onConfirm){const b=document.createElement("button");b.className="sbtn trash";b.textContent="🗑";b.title=T("deleteBlock");b.setAttribute("aria-label",T("deleteBlock"));b.disabled=!canWrite;
+  let t=null;b.onclick=()=>{if(b.dataset.armed){clearTimeout(t);onConfirm();return}b.dataset.armed="1";b.textContent=T("delConfirm");b.classList.add("danger");t=setTimeout(()=>{delete b.dataset.armed;b.textContent="🗑";b.classList.remove("danger")},3500)};return b}
 function renderStoryCases(box,a,ns,n){box.innerHTML="";box.classList.add("prose");
   const arr=n.histoire?blocks(n.histoire):[];
   const commit=list=>{const n2=clone(liveNs(a,ns)),m=n2.find(x=>x.id===n.id),v=list.map(x=>x.trim()).filter(Boolean).join("\n\n");if(v)m.histoire=v;else delete m.histoire;if(v&&etatOf(m)==="idee")m.etat="encours";saveAct(a,n2)};
   const dbase="s:"+a.id+":"+n.id+":";
   const open=(el,idx,isNew)=>{if(busy())return;editing=true;const dk=dbase+(isNew?"new-"+idx:djb2(arr[idx]));
     const ed=document.createElement("div");ed.className="editor";const ta=document.createElement("textarea");const dr=getDraft(dk);ta.value=dr!=null?dr:(isNew?"":arr[idx]);ta.oninput=()=>setDraft(dk,ta.value);ed.appendChild(ta);
-    if(dr!=null)ed.insertAdjacentHTML("beforeend","<div class='hint' style='color:var(--accent)'>Brouillon non enregistré retrouvé.</div>");
+    if(dr!=null)ed.insertAdjacentHTML("beforeend","<div class='hint' style='color:var(--accent)'>"+esc(T("draftFound"))+"</div>");
     const row=document.createElement("div");row.className="row";const mk=(t,c,fn)=>{const b=document.createElement("button");b.className="sbtn "+c;b.textContent=t;b.onclick=fn;row.appendChild(b)};
     const close=()=>{clearDraft(dk);editing=false;render()};
-    mk("Enregistrer","primary",()=>{const v=ta.value.trim(),l=arr.slice();if(isNew){if(v)l.splice(idx,0,v)}else{if(v)l[idx]=v;else l.splice(idx,1)}commit(l);close()});
-    mk("Annuler","",()=>close());ed.appendChild(row);
-    ed.insertAdjacentHTML("beforeend","<div class='hint'>Mise en forme : ### intertitre, - liste, **gras**, *italique*. Une ligne vide sépare deux cases.</div>");
+    mk(T("save"),"primary",()=>{const v=ta.value.trim(),l=arr.slice();if(isNew){if(v)l.splice(idx,0,v)}else{if(v)l[idx]=v;else l.splice(idx,1)}commit(l);close()});
+    mk(T("cancel"),"",()=>close());ed.appendChild(row);
+    ed.insertAdjacentHTML("beforeend","<div class='hint'>"+esc(T("fmtHintStory"))+"</div>");
     if(isNew)el.replaceWith(ed);else{el.innerHTML="";el.className="case";el.appendChild(ed)}ta.focus()};
-  const adder=idx=>{const d=document.createElement("div");d.className="adder";const b=document.createElement("button");b.textContent=arr.length?"+ Ajouter une case ici":"+ Écrire la première case";b.disabled=!canWrite;b.onclick=()=>open(d,idx,true);d.appendChild(b);if(!arr.length)d.classList.add("first");box.appendChild(d)};
-  if(!arr.length){box.insertAdjacentHTML("beforeend","<p class='empty'>Histoire pas encore écrite.</p>")}
+  const adder=idx=>{const d=document.createElement("div");d.className="adder";const b=document.createElement("button");b.textContent=arr.length?T("addBlock"):T("addFirstBlock");b.disabled=!canWrite;b.onclick=()=>open(d,idx,true);d.appendChild(b);if(!arr.length)d.classList.add("first");box.appendChild(d)};
+  if(!arr.length){box.insertAdjacentHTML("beforeend","<p class='empty'>"+esc(T("storyEmpty"))+"</p>")}
   adder(0);
   arr.forEach((txt,i)=>{const c=document.createElement("div");c.className="case";const body=document.createElement("div");body.className="body";body.innerHTML=md(txt);c.appendChild(body);
-    if(getDraft(dbase+djb2(txt))!=null)body.insertAdjacentHTML("beforeend","<p class='hint' style='color:var(--accent)'>Brouillon non enregistré retrouvé : clique sur Modifier pour le reprendre.</p>");
-    const tools=document.createElement("div");tools.className="tools";const e=document.createElement("button");e.className="sbtn";e.textContent="Modifier";e.disabled=!canWrite;e.onclick=()=>open(c,i,false);tools.appendChild(e);
+    if(getDraft(dbase+djb2(txt))!=null)body.insertAdjacentHTML("beforeend","<p class='hint' style='color:var(--accent)'>"+esc(T("draftFoundEdit"))+"</p>");
+    const tools=document.createElement("div");tools.className="tools";const e=document.createElement("button");e.className="sbtn";e.textContent=T("edit");e.disabled=!canWrite;e.onclick=()=>open(c,i,false);tools.appendChild(e);
     tools.appendChild(trashBtn(()=>{const l=arr.slice();l.splice(i,1);commit(l);render()}));c.appendChild(tools);box.appendChild(c);linkify(body,null);adder(i+1)});
 }
 window.addEventListener("hashchange",()=>{hidePv();editing=false;UI.editNode=false;UI.editStory=null;render();window.scrollTo(0,0)});
@@ -892,7 +1397,7 @@ window.addEventListener("hashchange",()=>{hidePv();editing=false;UI.editNode=fal
 /* preview */
 const pv=$("#pv");let pvFor=null,armed=null;const noHover=()=>matchMedia("(hover:none)").matches;
 function showPv(a){const f=BYID[a.dataset.id];if(!f)return;pvFor=a;
-  pv.innerHTML=(img(f)?"<img alt='' src='"+img(f)+"'>":"")+"<div class='in'><b>"+esc(f.nom)+"</b> <span class='pill p-"+f.statut+"'>"+STATUTS[f.statut]+"</span><div>"+esc(f.resume||"")+"</div><div class='more'>"+(noHover()?"Touche encore pour ouvrir la fiche":"Clique pour ouvrir la fiche")+"</div></div>";
+  pv.innerHTML=(img(f)?"<img alt='' src='"+img(f)+"'>":"")+"<div class='in'><b>"+esc(f.nom)+"</b> <span class='pill p-"+f.statut+"'>"+esc(STATUTS[f.statut]||f.statut)+"</span><div>"+esc(f.resume||"")+"</div><div class='more'>"+esc(noHover()?T("pvTouch"):T("pvClick"))+"</div></div>";
   pv.style.display="block";const r=a.getBoundingClientRect(),w=pv.offsetWidth,h=pv.offsetHeight;let x=Math.min(Math.max(8,r.left),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);pv.style.left=x+"px";pv.style.top=y+"px"}
 function hidePv(){pv.style.display="none";pvFor=null}
 document.addEventListener("mouseover",e=>{const a=e.target.closest&&e.target.closest("a.kw");if(a&&a!==pvFor&&!noHover())showPv(a)});
@@ -906,10 +1411,10 @@ document.addEventListener("click",e=>{
 const q=$("#q"),sg=$("#sugg");let sel=0,res=[];const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 q.addEventListener("input",()=>{const v=norm(q.value.trim());res=[];
   if(v){for(const a0 of ACTES){const a=actOf(a0.id);if(norm(a.titre+" "+a.kicker+" "+a.resume).includes(v))res.push({id:a.id,t:a.titre,s:a.kicker});for(const n of a.noeuds)if(norm(n.titre+" "+(n.texte||"")+" "+(n.histoire||"")).includes(v))res.push({id:a.id,node:n.id,t:n.titre,s:a.kicker})}
-    for(const f of ALL)if([f.nom].concat(f.alias||[]).some(n=>norm(n).includes(v))||norm(f.resume||"").includes(v))res.push({id:f.id,t:f.nom,s:CATEGORIES[f.cat]});
-    for(const p of ANNEXES)if(norm(p.titre+" "+p.src).includes(v))res.push({id:p.id,t:p.titre,s:"Annexe"})}
+    for(const f of ALL)if([f.nom].concat(f.alias||[]).some(n=>norm(n).includes(v))||norm(f.resume||"").includes(v))res.push({id:f.id,t:f.nom,s:CUR_CATS[f.cat]});
+    for(const p of ANNEXES)if(norm(p.titre+" "+p.src).includes(v))res.push({id:p.id,t:p.titre,s:T("annex")})}
   res=res.slice(0,10);sel=0;drawS()});
-function drawS(){if(!res.length){sg.style.display=q.value.trim()?"block":"none";sg.innerHTML=q.value.trim()?"<div style='color:var(--muted);cursor:default'>Aucun résultat</div>":"";return}
+function drawS(){if(!res.length){sg.style.display=q.value.trim()?"block":"none";sg.innerHTML=q.value.trim()?"<div style='color:var(--muted);cursor:default'>"+esc(T("noResults"))+"</div>":"";return}
   sg.innerHTML=res.map((r,i)=>"<div data-i='"+i+"' class='"+(i===sel?"on":"")+"'>"+esc(r.t)+"<small>"+esc(r.s)+"</small></div>").join("");sg.style.display="block"}
 q.addEventListener("keydown",e=>{if(e.key==="ArrowDown"){sel=Math.min(sel+1,res.length-1);drawS();e.preventDefault()}else if(e.key==="ArrowUp"){sel=Math.max(sel-1,0);drawS();e.preventDefault()}else if(e.key==="Enter"&&res[sel])go(res[sel]);else if(e.key==="Escape")sg.style.display="none"});
 sg.addEventListener("mousedown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();go(res[+d.dataset.i])}});
@@ -917,16 +1422,16 @@ q.addEventListener("blur",()=>setTimeout(()=>sg.style.display="none",100));
 function go(r){q.value="";sg.style.display="none";q.blur();if(r.node){UI.sel=r.node;UI.view="arbre"}if(location.hash==="#"+r.id)render();else location.hash=r.id}
 
 /* nouvelle fiche */
-const modal=$("#modal");$("#fCat").innerHTML=Object.keys(CATEGORIES).map(c=>"<option value='"+c+"'>"+esc(CATEGORIES[c])+"</option>").join("");
+const modal=$("#modal");
 function openForm(){if(!canWrite)return;$("#ficheForm").reset();$("#fErr").textContent="";modal.style.display="flex";$("#fNom").focus()}
 $("#fCancel").onclick=()=>modal.style.display="none";modal.addEventListener("click",e=>{if(e.target===modal)modal.style.display="none"});
 $("#ficheForm").addEventListener("submit",async e=>{e.preventDefault();const nom=$("#fNom").value.trim();if(!nom)return;
   const alias=$("#fAlias").value.split(",").map(s=>s.trim()).filter(Boolean);const clash=[nom].concat(alias).find(a=>kwId(a));
-  if(clash){$("#fErr").textContent="« "+clash+" » désigne déjà la fiche "+BYID[kwId(clash)].nom+".";return}
+  if(clash){$("#fErr").textContent=T("clashErr")(clash,BYID[kwId(clash)].nom);return}
   let id=slug(nom);while(BYID[id]||ACTES.some(a=>a.id===id))id+="-2";
   const f={id,nom,cat:$("#fCat").value,statut:"perso",alias,portrait:"",resume:$("#fRes").value.trim(),infos:{},texte:$("#fTxt").value.trim(),maj:now()};
   $("#fOk").disabled=true;try{await db.collection("fiches").doc(id).set(f);PERSO=PERSO.filter(p=>p.id!==id).concat([f]);rebuildFiches();modal.style.display="none";location.hash=id;render()}
-  catch(err){$("#fErr").textContent="Échec de l'enregistrement : "+(err&&err.message||err)}finally{$("#fOk").disabled=false}});
+  catch(err){$("#fErr").textContent=T("saveFail")+(err&&err.message||err)}finally{$("#fOk").disabled=false}});
 
 /* commentaires inline sur la version Premium */
 function getDeletedCmIds(){try{const a=JSON.parse(localStorage.getItem(CM_DEL_KEY)||"[]");return new Set(Array.isArray(a)?a:[])}catch(e){return new Set()}}
@@ -1065,7 +1570,7 @@ function attachParagraphCommentBtns(bodyEl,a,n){
   for(const el of targets){
     el.classList.add("cm-blk");
     const btn=document.createElement("button");
-    btn.type="button";btn.className="cm-pbtn";btn.textContent="💬";btn.title="Commenter ce paragraphe";btn.setAttribute("aria-label","Commenter ce paragraphe");
+    btn.type="button";btn.className="cm-pbtn";btn.textContent="💬";btn.title=T("cmParaTitle");btn.setAttribute("aria-label",T("cmParaTitle"));
     btn.onclick=ev=>{
       ev.stopPropagation();
       const {fullText,segs}=pureTextNodes(bodyEl);
@@ -1082,23 +1587,23 @@ function attachParagraphCommentBtns(bodyEl,a,n){
 }
 function cmCardHtml(cm,inDrawer){
   const tagHtml=cm.tag&&CM_TAGS[cm.tag]?"<span class='cm-tag cm-"+esc(cm.tag)+"'>"+esc(CM_TAGS[cm.tag])+"</span>":"";
-  const doneHtml=cm.resolved?"<span class='cm-tag cm-done'>✓ Traité</span>":"";
-  const qHtml=cm.quote?"<div class='cm-q' "+(inDrawer?"data-cm-open='"+esc(cm.id)+"'":"data-cm-jump='"+esc(cm.id)+"'")+" title='Aller au passage dans le texte'>« "+esc(cm.quote)+" »</div>":"<div class='cm-q cm-gen'>Commentaire général sur l'étape</div>";
-  const goBtn=inDrawer?"<button type='button' class='sbtn' data-cm-open='"+esc(cm.id)+"'>Voir →</button>":"";
+  const doneHtml=cm.resolved?"<span class='cm-tag cm-done'>"+esc(T("resolved"))+"</span>":"";
+  const qHtml=cm.quote?"<div class='cm-q' "+(inDrawer?"data-cm-open='"+esc(cm.id)+"'":"data-cm-jump='"+esc(cm.id)+"'")+" title='"+esc(T("jumpTextTitle"))+"'>"+esc(T("quote")(cm.quote))+"</div>":"<div class='cm-q cm-gen'>"+esc(T("genCommentStep"))+"</div>";
+  const goBtn=inDrawer?"<button type='button' class='sbtn' data-cm-open='"+esc(cm.id)+"'>"+esc(T("viewArrow"))+"</button>":"";
   return "<div class='cm-card"+(cm.tag?" cm-"+esc(cm.tag):"")+(cm.resolved?" cm-resolved":"")+"' id='"+(inDrawer?"cmd-card-":"cm-card-")+esc(cm.id)+"'>"+
     qHtml+"<div class='cm-txt'>"+esc(cm.comment)+"</div>"+
     "<div class='cm-meta'><div class='cm-tags'>"+tagHtml+doneHtml+"</div>"+
     "<div class='cm-acts'>"+goBtn+
-    "<button type='button' class='sbtn' data-cm-edit='"+esc(cm.id)+"'>Modifier</button>"+
-    "<button type='button' class='sbtn' data-cm-res='"+esc(cm.id)+"'>"+(cm.resolved?"Rouvrir":"✓ Traité")+"</button>"+
-    "<button type='button' class='sbtn trash' data-cm-del='"+esc(cm.id)+"' title='Supprimer'>🗑</button>"+
+    "<button type='button' class='sbtn' data-cm-edit='"+esc(cm.id)+"'>"+esc(T("edit"))+"</button>"+
+    "<button type='button' class='sbtn' data-cm-res='"+esc(cm.id)+"'>"+esc(cm.resolved?T("reopen"):T("resolved"))+"</button>"+
+    "<button type='button' class='sbtn trash' data-cm-del='"+esc(cm.id)+"' title='"+esc(T("del"))+"'>🗑</button>"+
     "</div></div></div>";
 }
 function nodeCommentsHtml(a,n){
   const list=Object.values(COMMENTS).filter(c=>c&&c.nodeId===n.id).sort((x,y)=>(!!x.resolved-!!y.resolved)||String(x.createdAt||"").localeCompare(String(y.createdAt||"")));
   if(!list.length)return "";
   const open=list.filter(c=>!c.resolved).length;
-  return "<div class='cm-box'><div class='cm-box-head'><span class='cm-box-ttl'>💬 Tes commentaires ("+open+" ouvert"+(open>1?"s":"")+(list.length>open?" · "+(list.length-open)+" traité"+(list.length-open>1?"s":""):"")+")</span><button type='button' class='sbtn' style='font-size:12px;padding:2px 8px' data-cm-gen='"+esc(n.id)+"'>+ Commentaire général</button></div>"+list.map(c=>cmCardHtml(c,false)).join("")+"</div>";
+  return "<div class='cm-box'><div class='cm-box-head'><span class='cm-box-ttl'>"+esc(T("yourCommentsHead")(open,list.length-open))+"</span><button type='button' class='sbtn' style='font-size:12px;padding:2px 8px' data-cm-gen='"+esc(n.id)+"'>"+esc(T("addGenCmBtn"))+"</button></div>"+list.map(c=>cmCardHtml(c,false)).join("")+"</div>";
 }
 function bindCmCardActions(root){
   root.querySelectorAll("[data-cm-edit]").forEach(btn=>btn.onclick=()=>{const cm=COMMENTS[btn.dataset.cmEdit];if(cm)openCmModal(cm,true)});
@@ -1107,7 +1612,7 @@ function bindCmCardActions(root){
     let t=null;
     btn.onclick=()=>{
       if(btn.dataset.armed){clearTimeout(t);deleteComment(btn.dataset.cmDel);return}
-      btn.dataset.armed="1";btn.textContent="🗑 Confirmer ?";btn.classList.add("danger");
+      btn.dataset.armed="1";btn.textContent=T("delConfirm");btn.classList.add("danger");
       t=setTimeout(()=>{delete btn.dataset.armed;btn.textContent="🗑";btn.classList.remove("danger")},3500);
     };
   });
@@ -1115,11 +1620,11 @@ function bindCmCardActions(root){
 function flashEl(el){if(!el)return;el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.remove("cm-flash");void el.offsetWidth;el.classList.add("cm-flash")}
 function makeRevCard(rev){
   const d=document.createElement("div");d.className="rev-card";d.dataset.revCard=rev.id;
-  d.innerHTML="<div class='rev-head'><span class='rev-ttl'>✨ Modification appliquée"+(rev.date?" · "+esc(rev.date):"")+"</span></div>"+
+  d.innerHTML="<div class='rev-head'><span class='rev-ttl'>"+esc(T("revApplied"))+(rev.date?" · "+esc(rev.date):"")+"</span></div>"+
     (rev.reason?"<div class='rev-reason'>"+esc(rev.reason)+"</div>":"")+
-    (rev.before?"<div class='rev-before'><b>Avant :</b> "+esc(rev.before)+"</div>":"<div class='rev-before'><b>Avant :</b> <em>(nouveau passage ajouté)</em></div>")+
-    (rev.after?"<div class='rev-after'><b>Après :</b> "+esc(rev.after)+"</div>":"<div class='rev-after'><b>Après :</b> <em>(passage retiré)</em></div>")+
-    "<div class='rev-acts'><button type='button' class='sbtn' data-rev-close='"+esc(rev.id)+"'>Masquer Avant</button><button type='button' class='sbtn primary' data-rev-ack='"+esc(rev.id)+"'>✓ Valider cette modif</button></div>";
+    (rev.before?"<div class='rev-before'><b>"+esc(T("beforeLbl"))+"</b> "+esc(rev.before)+"</div>":"<div class='rev-before'><b>"+esc(T("beforeLbl"))+"</b> <em>"+esc(T("newPassage"))+"</em></div>")+
+    (rev.after?"<div class='rev-after'><b>"+esc(T("afterLbl"))+"</b> "+esc(rev.after)+"</div>":"<div class='rev-after'><b>"+esc(T("afterLbl"))+"</b> <em>"+esc(T("removedPassage"))+"</em></div>")+
+    "<div class='rev-acts'><button type='button' class='sbtn' data-rev-close='"+esc(rev.id)+"'>"+esc(T("hideBefore"))+"</button><button type='button' class='sbtn primary' data-rev-ack='"+esc(rev.id)+"'>"+esc(T("approveRev"))+"</button></div>";
   d.querySelector("[data-rev-close]").onclick=()=>{REV_OPEN.delete(rev.id);rerenderKeepScroll()};
   d.querySelector("[data-rev-ack]").onclick=()=>ackRevision(rev.id,false);
   return d;
@@ -1144,13 +1649,13 @@ function applyRevisionHighlights(bodyEl,revs){
         if(ls>0)target=target.splitText(ls);
         const mk=document.createElement("mark");
         mk.className="rev-hl";mk.dataset.revId=rev.id;
-        mk.title="Modifié suite à ton commentaire — clique pour voir Avant / Après";
+        mk.title=T("revHlTitle");
         target.parentNode.insertBefore(mk,target);mk.appendChild(target);
         if(!lastMk)lastMk=mk;
       }
       if(lastMk){
         const btn=document.createElement("button");
-        btn.type="button";btn.className="rev-btn"+(isOpen?" on":"");btn.textContent=isOpen?"↺ Masquer Avant":"↺ Avant / Après";
+        btn.type="button";btn.className="rev-btn"+(isOpen?" on":"");btn.textContent=isOpen?T("revBtnHide"):T("revBtnShow");
         btn.onclick=ev=>{ev.stopPropagation();if(REV_OPEN.has(rev.id))REV_OPEN.delete(rev.id);else REV_OPEN.add(rev.id);rerenderKeepScroll()};
         lastMk.insertAdjacentElement("afterend",btn);
         if(isOpen){
@@ -1162,7 +1667,7 @@ function applyRevisionHighlights(bodyEl,revs){
       const anchor=rev.prefix||rev.suffix||"";
       const rng=anchor?findQuoteRange(fullText,anchor,"",""):null;
       const pill=document.createElement("button");
-      pill.type="button";pill.className="rev-del-pill";pill.textContent=isOpen?"✂ Masquer le passage retiré":"✂ Passage retiré (voir Avant)";
+      pill.type="button";pill.className="rev-del-pill";pill.textContent=isOpen?T("revDelHide"):T("revDelShow");
       pill.onclick=ev=>{ev.stopPropagation();if(REV_OPEN.has(rev.id))REV_OPEN.delete(rev.id);else REV_OPEN.add(rev.id);rerenderKeepScroll()};
       if(rng){
         const pos=rev.prefix?rng[1]:rng[0];
@@ -1279,11 +1784,11 @@ function openCmModal(data,isEdit){
   hideSelPop();
   const info=nodeInfo(data.actId,data.nodeId);
   cmModalState={isEdit:!!isEdit,id:isEdit?data.id:"cm_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),actId:data.actId,nodeId:data.nodeId,actKicker:data.actKicker||info.actKicker,nodeTitre:data.nodeTitre||info.nodeTitre,quote:data.quote||"",prefix:data.prefix||"",suffix:data.suffix||"",tag:data.tag||"",resolved:!!data.resolved,createdAt:data.createdAt||now(),origText:isEdit?(data.comment||""):""};
-  $("#cmDlgTtl").textContent=isEdit?"Modifier le commentaire":(cmModalState.quote?"Commenter ce passage":"Commentaire général sur l'étape");
-  $("#cmDlgSub").textContent=cmModalState.actKicker+" · "+cmModalState.nodeTitre+" ("+cmModalState.nodeId+")";
+  $("#cmDlgTtl").textContent=isEdit?T("editCmTitle"):(cmModalState.quote?T("cmPassageTitle"):T("genCommentStep"));
+  $("#cmDlgSub").textContent=info.actKicker+" · "+info.nodeTitre+" ("+cmModalState.nodeId+")";
   const qEl=$("#cmDlgQuote");
-  if(cmModalState.quote){qEl.className="cm-q";qEl.textContent="« "+cmModalState.quote+" »"}
-  else{qEl.className="cm-q cm-gen";qEl.textContent="Porte sur l'ensemble de l'étape « "+cmModalState.nodeTitre+" »"}
+  if(cmModalState.quote){qEl.className="cm-q";qEl.textContent=T("quote")(cmModalState.quote)}
+  else{qEl.className="cm-q cm-gen";qEl.textContent=T("cmGenScope")(info.nodeTitre)}
   setModalTag(cmModalState.tag);
   cmText.value=cmModalState.origText;
   cmModal.style.display="flex";
@@ -1315,18 +1820,18 @@ function orderedComments(filter){
 }
 function commentsToMarkdown(onlyOpen){
   const list=orderedComments(onlyOpen?"open":"all");
-  const out=["# Commentaires de la rédaction — Version Premium","","*Exporté le "+new Date().toLocaleString("fr-FR")+" · "+list.length+" commentaire"+(list.length>1?"s":"")+"*",""];
-  if(!list.length){out.push("Aucun commentaire.");return out.join("\n")}
+  const out=[T("mdExportTitle"),"",T("mdExportMeta")(new Date().toLocaleString(T("mdLocale")),list.length),""];
+  if(!list.length){out.push(T("mdEmpty"));return out.join("\n")}
   let curAct="",curNode="";
   for(const c of list){
     const info=nodeInfo(c.actId,c.nodeId);
     if(c.actId!==curAct){curAct=c.actId;out.push("## "+info.actKicker+" — "+info.actTitre,"")}
     if(c.nodeId!==curNode){curNode=c.nodeId;out.push("### `"+c.nodeId+"` — "+info.nodeTitre,"")}
-    const badges=[];if(c.tag&&CM_TAGS[c.tag])badges.push("["+CM_TAGS[c.tag]+"]");if(c.resolved)badges.push("[Traité]");
-    if(c.quote)out.push("> « "+c.quote.replace(/\n+/g," / ")+" »");
-    else out.push("> *(Commentaire général sur l'étape)*");
+    const badges=[];if(c.tag&&CM_TAGS[c.tag])badges.push("["+CM_TAGS[c.tag]+"]");if(c.resolved)badges.push(T("mdResolved"));
+    if(c.quote)out.push("> "+T("quote")(c.quote.replace(/\n+/g," / ")));
+    else out.push(T("mdGenQuote"));
     out.push("- "+(badges.length?"**"+badges.join(" ")+"** ":"")+c.comment.replace(/\n/g,"\n  "));
-    if(c.prefix||c.suffix)out.push("  - *Contexte* : `…"+(c.prefix||"").replace(/\n/g," ")+"["+(c.quote||"").slice(0,60).replace(/\n/g," ")+"]"+(c.suffix||"").replace(/\n/g," ")+"…`");
+    if(c.prefix||c.suffix)out.push("  - *"+T("mdContext")+"* : `…"+(c.prefix||"").replace(/\n/g," ")+"["+(c.quote||"").slice(0,60).replace(/\n/g," ")+"]"+(c.suffix||"").replace(/\n/g," ")+"…`");
     out.push("");
   }
   return out.join("\n");
@@ -1337,27 +1842,25 @@ function renderCmDrawer(){
   if(cmFilter==="act"&&!isAct)cmFilter="open";
   const actCnt=isAct?all.filter(c=>c.actId===curAct).length:0;
   $("#cmDrawerBar").innerHTML=
-    "<button type='button' class='sbtn"+(cmFilter==="open"?" on":"")+"' data-cmf='open'>Ouverts ("+openCnt+")</button>"+
-    "<button type='button' class='sbtn"+(cmFilter==="all"?" on":"")+"' data-cmf='all'>Tous ("+all.length+")</button>"+
-    (isAct?"<button type='button' class='sbtn"+(cmFilter==="act"?" on":"")+"' data-cmf='act'>Cet acte ("+actCnt+")</button>":"")+
+    "<button type='button' class='sbtn"+(cmFilter==="open"?" on":"")+"' data-cmf='open'>"+esc(T("filterOpen")(openCnt))+"</button>"+
+    "<button type='button' class='sbtn"+(cmFilter==="all"?" on":"")+"' data-cmf='all'>"+esc(T("filterAll")(all.length))+"</button>"+
+    (isAct?"<button type='button' class='sbtn"+(cmFilter==="act"?" on":"")+"' data-cmf='act'>"+esc(T("filterAct")(actCnt))+"</button>":"")+
     "<span style='flex:1'></span>"+
-    "<button type='button' class='sbtn' id='cmCopyMd'>📋 Copier (.md)</button>"+
-    "<button type='button' class='sbtn' id='cmDlMd'>⬇ Télécharger</button>";
-  $("#cmDrawerInfo").innerHTML=isLocalDb
-    ?"✓ Enregistré automatiquement sur ton disque dans <code>Docs/wiki-histoire/source/commentaires_revue.md</code> (lisible directement par tes agents)."
-    :"💾 Enregistré dans ce navigateur. Pour que tes agents les lisent directement, ouvre via <code>http://127.0.0.1:18771/wiki-histoire.html</code> ou clique sur <b>Copier (.md)</b>.";
+    "<button type='button' class='sbtn' id='cmCopyMd'>"+esc(T("copyMd"))+"</button>"+
+    "<button type='button' class='sbtn' id='cmDlMd'>"+esc(T("dlMd"))+"</button>";
+  $("#cmDrawerInfo").innerHTML=isLocalDb?T("drawerLocalInfo"):T("drawerBrowserInfo");
   $("#cmDrawerBar").querySelectorAll("[data-cmf]").forEach(b=>b.onclick=()=>{cmFilter=b.dataset.cmf;renderCmDrawer()});
   $("#cmCopyMd").onclick=async()=>{
     const txt=commentsToMarkdown(false);
-    try{await navigator.clipboard.writeText(txt);$("#cmCopyMd").textContent="✓ Copié !";setTimeout(()=>$("#cmCopyMd")&&($("#cmCopyMd").textContent="📋 Copier (.md)"),2000)}
-    catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();$("#cmCopyMd").textContent="✓ Copié !";setTimeout(()=>$("#cmCopyMd")&&($("#cmCopyMd").textContent="📋 Copier (.md)"),2000)}
+    try{await navigator.clipboard.writeText(txt);$("#cmCopyMd").textContent=T("copied");setTimeout(()=>$("#cmCopyMd")&&($("#cmCopyMd").textContent=T("copyMd")),2000)}
+    catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();$("#cmCopyMd").textContent=T("copied");setTimeout(()=>$("#cmCopyMd")&&($("#cmCopyMd").textContent=T("copyMd")),2000)}
   };
   $("#cmDlMd").onclick=()=>{
     const blob=new Blob([commentsToMarkdown(false)],{type:"text/markdown;charset=utf-8"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="commentaires_revue.md";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   const list=orderedComments(cmFilter),body=$("#cmDrawerBody");
-  if(!list.length){body.innerHTML="<div class='cmd-empty'>Aucun commentaire ici.<br><span class='hint'>Sélectionne n'importe quel passage dans la colonne ✦ Version Premium pour en ajouter un.</span></div>";return}
+  if(!list.length){body.innerHTML="<div class='cmd-empty'>"+T("drawerEmpty")+"</div>";return}
   let html="",curKey="";
   for(const c of list){
     const k=c.actId+"::"+c.nodeId;
@@ -1386,9 +1889,14 @@ cmDrawerWrap.addEventListener("click",e=>{if(e.target===cmDrawerWrap)closeCmDraw
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cmDrawerOpen&&cmModal.style.display!=="flex")closeCmDrawer()});
 
 /* status / db */
-let isLocalDb=false;
-function setStatus(t){$("#status").textContent=t||(db?(canWrite?(isLocalDb?"Enregistré automatiquement sur ton disque":"Modifications enregistrées pour tous"):"Lecture seule"):"Lecture seule (commentaires enregistrés dans ce navigateur)")}
+let isLocalDb=false,statusKey=null;
+function setStatus(t,key){
+  if(key!==undefined)statusKey=key;
+  else if(!t)statusKey=null;
+  $("#status").textContent=t||(statusKey?T(statusKey):(db?(canWrite?(isLocalDb?T("statusLocal"):T("statusShared")):T("statusReadOnly")):T("statusReadOnlyLocal")));
+}
 let flT;function flash(t){setStatus(t);clearTimeout(flT);flT=setTimeout(()=>setStatus(),5000)}
+applyLangData();applyLangChrome();setStatus(null,"statusConnecting");
 loadLocalComments();updateCmBadge();rebuildFiches();rebuildStepMap();render();
 async function tryLocalDb(){
   const bases=location.protocol==="file:"?["http://127.0.0.1:18771"]:["","http://127.0.0.1:18771"];
@@ -1427,12 +1935,12 @@ async function tryLocalDb(){
 (async()=>{
   try{db=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){db=null}
   if(!db){db=await tryLocalDb();if(db)isLocalDb=true}
-  if(!db){setStatus();render();return}
+  if(!db){setStatus(null,null);render();return}
   canWrite=true;if(!isLocalDb){try{const u=await window.claude.use("user");if(u&&u.can){const c=await u.can("data.write");if(c===false)canWrite=false}}catch(e){}}
-  setStatus(isLocalDb?"Chargement local…":"Chargement des modifications…");const timer=setTimeout(()=>setStatus("Les modifications ne sont pas encore joignables"),10000);
-  db.collection("cases").onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer);setStatus()}for(const k in CASES)delete CASES[k];for(const d of s.docs){const x=d.data()||{};CASES[d.id]={modifs:x.modifs||{},ajouts:Array.isArray(x.ajouts)?x.ajouts:[]}}render()},()=>{clearTimeout(timer);setStatus("Modifications indisponibles")});
+  setStatus(null,isLocalDb?"statusLoadLocal":"statusLoadRemote");const timer=setTimeout(()=>setStatus(null,"statusTimeout"),10000);
+  db.collection("cases").onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer);setStatus(null,null)}for(const k in CASES)delete CASES[k];for(const d of s.docs){const x=d.data()||{};CASES[d.id]={modifs:x.modifs||{},ajouts:Array.isArray(x.ajouts)?x.ajouts:[]}}render()},()=>{clearTimeout(timer);setStatus(null,"statusUnavail")});
   db.collection("scenario").onSnapshot(s=>{for(const k in ACTDB)delete ACTDB[k];for(const d of s.docs){const x=d.data()||{};if(Array.isArray(x.noeuds))ACTDB[d.id]={noeuds:x.noeuds,statut:x.statut,modifie:x.modifie,exporte:x.exporte}}rebuildStepMap();render()},()=>{});
-  db.collection("fiches").onSnapshot(s=>{PERSO=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,nom:String(x.nom||d.id),cat:CATEGORIES[x.cat]?x.cat:Object.keys(CATEGORIES)[0],statut:"perso",alias:Array.isArray(x.alias)?x.alias.map(String):[],portrait:"",resume:String(x.resume||""),infos:{},texte:String(x.texte||"")}});rebuildFiches();render()},()=>{});
+  db.collection("fiches").onSnapshot(s=>{PERSO=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,nom:String(x.nom||d.id),cat:CUR_CATS[x.cat]?x.cat:Object.keys(CUR_CATS)[0],statut:"perso",alias:Array.isArray(x.alias)?x.alias.map(String):[],portrait:"",resume:String(x.resume||""),infos:{},texte:String(x.texte||"")}});rebuildFiches();render()},()=>{});
   db.collection("rev_ack").onSnapshot(s=>{for(const d of s.docs){const x=d.data()||{};REV_ACK[d.id]=x}persistRevAck();render()},()=>{});
   let cmSyncedOnce=false;
   db.collection("comments").onSnapshot(s=>{

@@ -4,7 +4,7 @@ A local-first, zero-dependency interactive editor for branching game narratives,
 
 Originally built to organize quests, story branches, and character sheets while co-creating a narrative game, and designed to work smoothly alongside AI coding/writing assistants: reviewers can annotate dialogue or prose directly, compare revisions side by side without losing the original text, and decide which edits to accept.
 
-> **Demo dataset:** This repository ships with a self-contained fictional demo (*Les phares de sel* — 15 story steps, branching choices, 2 endings, a side quest, 9 lore entries, and a sample revision). All private game scripts and personal data from the original project have been removed.
+> **Demo dataset:** This repository ships with a self-contained bilingual (FR / EN) fictional demo (*Les phares de sel* / *The Salt Lighthouses* — 15 story steps, branching choices, 2 endings, a side quest, 9 lore entries, and a sample revision). All private game scripts and personal data from the original project have been removed.
 
 ---
 
@@ -26,6 +26,7 @@ Originally built to organize quests, story branches, and character sheets while 
 - **Story & Reading Mode:** Switch between scene summaries and full prose, with automatic links to lore entries and backlinks showing every scene where a character or place appears.
 - **Lore Encyclopedia:** Create and edit categorized entries with aliases and cross-references.
 - **Non-Destructive Revision Workflow:** Compare original vs. revised text, leave inline review comments, and export comments to Markdown.
+- **Built-in FR / EN Language Switcher:** Instant 1-click toggle in the top-right header bar that switches all UI labels and the full demo dataset live between French and English, with automatic language detection (`?lang=en` / `?lang=fr` URL parameter → saved `localStorage` preference → browser language).
 - **Zero External Dependencies:** Standalone HTML/CSS/JS frontend + Python 3 standard-library local server (`serve_wiki.py`) and static builder (`build.py`).
 
 ---
@@ -71,8 +72,11 @@ Open `wiki-histoire.html` directly in any modern browser.
     ├── build.py              # Rebuilds standalone HTML from sources
     ├── exporter.js           # Exports scenario & lore entries to Markdown
     ├── template.html         # App shell, styles & interactive JS
-    ├── scenario.js           # Demo story graph & nodes
-    ├── fiches.js             # Demo lore entries
-    ├── histoire.md           # Demo narrative text
+    ├── scenario.js           # Demo story graph & nodes (FR)
+    ├── scenario_en.js        # Demo story graph & nodes (EN)
+    ├── fiches.js             # Demo lore entries (FR)
+    ├── fiches_en.js          # Demo lore entries (EN)
+    ├── histoire.md           # Demo narrative text (FR)
+    ├── histoire_en.md        # Demo narrative text (EN)
     └── portraits/            # Demo location illustrations
 ```
