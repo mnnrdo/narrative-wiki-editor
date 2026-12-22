@@ -1,13 +1,9 @@
-# Local edits and generated review outputs
 source/local_edits.json
 source/commentaires_revue.md
-scenario_etape_par_etape.md
-fiches.md
-
-# Python
+*.tmp
+*.bak
+*.corrupt.bak
 __pycache__/
 *.pyc
-
-# OS / editor
 .DS_Store
 Thumbs.db

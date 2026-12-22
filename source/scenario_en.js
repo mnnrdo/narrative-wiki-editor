@@ -93,17 +93,18 @@ const SCENARIO_EN = [
       {
         "id": "demo-digue",
         "titre": "The Old Seawall",
-        "texte": "The Watchers open the barrier.",
+        "texte": "Brune and the Watchers open the barrier.",
         "suivants": [
           "demo-seuil"
         ],
         "type": "scene",
         "lieu": "port",
         "personnages": [
-          "iris"
+          "iris",
+          "brune"
         ],
         "etat": "relire",
-        "histoire": "The Watchers open the barrier."
+        "histoire": "Brune reluctantly unlocks the old seawall gate. “Seven minutes, not one more, Iris. If Malo tampered with the lens, he answers to the Watchers.”"
       },
       {
         "id": "demo-sable",
@@ -152,15 +153,16 @@ const SCENARIO_EN = [
       {
         "id": "demo-aiguille",
         "titre": "The Lost Mother-of-Pearl",
-        "texte": "Return the Mother-of-Pearl Compass to the Watchers.",
+        "texte": "Return the Mother-of-Pearl Compass to Brune and the Watchers.",
         "suivants": [],
         "type": "scene",
         "lieu": "port",
         "personnages": [
-          "iris"
+          "iris",
+          "brune"
         ],
         "etat": "idee",
-        "histoire": "Return the Mother-of-Pearl Compass to the Watchers.",
+        "histoire": "Draft: Iris hands the Mother-of-Pearl Compass to Brune on the quay and mentions the drowned house beneath the lighthouse.",
         "depuis": "demo-route",
         "prerequis": [
           "Heard the third bell",
@@ -250,15 +252,16 @@ const SCENARIO_EN = [
       {
         "id": "demo-retour",
         "titre": "The Harbor at Dawn",
-        "texte": "In Saltport, Iris finally draws her island on the Watchers’ chart.",
+        "texte": "In Saltport, Iris finally draws her island on the Watchers’ chart under Brune’s gaze.",
         "suivants": [],
         "type": "fin",
         "lieu": "port",
         "personnages": [
-          "iris"
+          "iris",
+          "brune"
         ],
         "etat": "relire",
-        "histoire": "In Saltport, Iris finally draws her island on the Watchers’ chart."
+        "histoire": "In Saltport, Iris finally draws her island on the Watchers’ chart. Brune sets her dividers beside the still-wet ink and nods."
       },
       {
         "id": "demo-secret",

@@ -5,6 +5,8 @@ fiches = open(os.path.join(d, "fiches.js"), encoding="utf-8").read()
 fiches_en = open(os.path.join(d, "fiches_en.js"), encoding="utf-8").read()
 scen = open(os.path.join(d, "scenario.js"), encoding="utf-8").read()
 scen_en = open(os.path.join(d, "scenario_en.js"), encoding="utf-8").read()
+rels = open(os.path.join(d, "relations.js"), encoding="utf-8").read()
+rels_en = open(os.path.join(d, "relations_en.js"), encoding="utf-8").read()
 por = {}
 pd = os.path.join(d, "portraits")
 for f in sorted(os.listdir(pd)):
@@ -19,6 +21,8 @@ for m in (
     "/*__FICHES_EN__*/",
     "/*__SCENARIO__*/",
     "/*__SCENARIO_EN__*/",
+    "/*__RELATIONS__*/",
+    "/*__RELATIONS_EN__*/",
     "/*__PORTRAITS__*/{}",
     '/*__HISTOIRE__*/""',
     '/*__HISTOIRE_EN__*/""',
@@ -29,6 +33,8 @@ t = (
      .replace("/*__FICHES_EN__*/", fiches_en.replace("</", "<\\/"))
      .replace("/*__SCENARIO__*/", scen.replace("</", "<\\/"))
      .replace("/*__SCENARIO_EN__*/", scen_en.replace("</", "<\\/"))
+     .replace("/*__RELATIONS__*/", rels.replace("</", "<\\/"))
+     .replace("/*__RELATIONS_EN__*/", rels_en.replace("</", "<\\/"))
      .replace("/*__PORTRAITS__*/{}", js(por))
      .replace('/*__HISTOIRE__*/""', js(hist))
      .replace('/*__HISTOIRE_EN__*/""', js(hist_en))

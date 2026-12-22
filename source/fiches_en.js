@@ -39,6 +39,23 @@ const FICHES_EN = [
     "portrait": ""
   },
   {
+    "id": "brune",
+    "nom": "Brune",
+    "cat": "personnages",
+    "statut": "decide",
+    "alias": [
+      "the captain"
+    ],
+    "resume": "Captain of the Watchers, responsible for sealing the seawalls during the white tide.",
+    "texte": "### Harbor Authority\nBrune ensures no resident stays on the causeway past the third bell.\n\n### Suspicions\nShe suspects Malo altered the Low Lighthouse lens without the Watchers’ permission.",
+    "infos": {
+      "Role": "Captain",
+      "Guild": "The Watchers",
+      "Post": "Saltport"
+    },
+    "portrait": ""
+  },
+  {
     "id": "port",
     "nom": "Saltport",
     "cat": "lieux",

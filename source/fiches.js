@@ -39,6 +39,23 @@ const FICHES = [
     "portrait": ""
   },
   {
+    "id": "brune",
+    "nom": "Brune",
+    "cat": "personnages",
+    "statut": "decide",
+    "alias": [
+      "la capitaine"
+    ],
+    "resume": "Capitaine des Veilleurs, chargée de fermer les digues pendant la marée blanche.",
+    "texte": "### Autorité du port\nBrune veille à ce qu’aucun habitant ne reste sur la chaussée après le troisième coup.\n\n### Soupçons\nElle soupçonne Malo d’avoir modifié la lentille du Phare bas sans l’accord des Veilleurs.",
+    "infos": {
+      "Fonction": "Capitaine",
+      "Guilde": "Les Veilleurs",
+      "Poste": "Port-Sel"
+    },
+    "portrait": ""
+  },
+  {
     "id": "port",
     "nom": "Port-Sel",
     "cat": "lieux",

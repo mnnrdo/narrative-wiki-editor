@@ -93,17 +93,18 @@ const SCENARIO = [
       {
         "id": "demo-digue",
         "titre": "La vieille digue",
-        "texte": "Les Veilleurs ouvrent la barrière.",
+        "texte": "Brune et les Veilleurs ouvrent la barrière.",
         "suivants": [
           "demo-seuil"
         ],
         "type": "scene",
         "lieu": "port",
         "personnages": [
-          "iris"
+          "iris",
+          "brune"
         ],
         "etat": "relire",
-        "histoire": "Les Veilleurs ouvrent la barrière."
+        "histoire": "Brune déverrouille la barrière de la vieille digue à contrecœur. « Sept minutes, pas une de plus, Iris. Si Malo a touché à la lentille, il répondra devant les Veilleurs. »"
       },
       {
         "id": "demo-sable",
@@ -152,15 +153,16 @@ const SCENARIO = [
       {
         "id": "demo-aiguille",
         "titre": "La nacre perdue",
-        "texte": "Rendre la Boussole de nacre aux Veilleurs.",
+        "texte": "Rendre la Boussole de nacre à Brune et aux Veilleurs.",
         "suivants": [],
         "type": "scene",
         "lieu": "port",
         "personnages": [
-          "iris"
+          "iris",
+          "brune"
         ],
         "etat": "idee",
-        "histoire": "Rendre la Boussole de nacre aux Veilleurs.",
+        "histoire": "Ébauche : Iris remet la Boussole de nacre à Brune sur le quai, en évoquant la maison noyée sous le phare.",
         "depuis": "demo-route",
         "prerequis": [
           "Avoir entendu le troisième coup",
@@ -250,15 +252,16 @@ const SCENARIO = [
       {
         "id": "demo-retour",
         "titre": "Le port au matin",
-        "texte": "À Port-Sel, Iris dessine enfin son île sur la carte des Veilleurs.",
+        "texte": "À Port-Sel, Iris dessine enfin son île sur la carte des Veilleurs sous le regard de Brune.",
         "suivants": [],
         "type": "fin",
         "lieu": "port",
         "personnages": [
-          "iris"
+          "iris",
+          "brune"
         ],
         "etat": "relire",
-        "histoire": "À Port-Sel, Iris dessine enfin son île sur la carte des Veilleurs."
+        "histoire": "À Port-Sel, Iris dessine enfin son île sur la carte des Veilleurs. Brune pose son compas sur le trait encore humide et hoche la tête."
       },
       {
         "id": "demo-secret",
